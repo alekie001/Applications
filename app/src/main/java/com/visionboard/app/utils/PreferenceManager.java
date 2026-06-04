@@ -1,0 +1,55 @@
+package com.visionboard.app.utils;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+public class PreferenceManager {
+    
+    private static final String PREF_NAME = "visionboard_prefs";
+    private static final String KEY_DARK_MODE = "dark_mode";
+    private static final String KEY_LAST_BIBLE_VERSE_DATE = "last_bible_verse_date";
+    private static final String KEY_LAST_MOTIVATION_DATE = "last_motivation_date";
+    private static final String KEY_FIRST_LAUNCH = "first_launch";
+    
+    private final SharedPreferences sharedPreferences;
+    
+    public PreferenceManager(Context context) {
+        this.sharedPreferences = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+    }
+    
+    // Dark Mode
+    public void setDarkMode(boolean enabled) {
+        sharedPreferences.edit().putBoolean(KEY_DARK_MODE, enabled).apply();
+    }
+    
+    public boolean isDarkMode() {
+        return sharedPreferences.getBoolean(KEY_DARK_MODE, false);
+    }
+    
+    // Bible Verse Date Cache
+    public void setLastBibleVerseDate(String date) {
+        sharedPreferences.edit().putString(KEY_LAST_BIBLE_VERSE_DATE, date).apply();
+    }
+    
+    public String getLastBibleVerseDate() {
+        return sharedPreferences.getString(KEY_LAST_BIBLE_VERSE_DATE, "");
+    }
+    
+    // Motivation Date Cache
+    public void setLastMotivationDate(String date) {
+        sharedPreferences.edit().putString(KEY_LAST_MOTIVATION_DATE, date).apply();
+    }
+    
+    public String getLastMotivationDate() {
+        return sharedPreferences.getString(KEY_LAST_MOTIVATION_DATE, "");
+    }
+    
+    // First Launch
+    public void setFirstLaunch(boolean isFirstLaunch) {
+        sharedPreferences.edit().putBoolean(KEY_FIRST_LAUNCH, isFirstLaunch).apply();
+    }
+    
+    public boolean isFirstLaunch() {
+        return sharedPreferences.getBoolean(KEY_FIRST_LAUNCH, true);
+    }
+}
