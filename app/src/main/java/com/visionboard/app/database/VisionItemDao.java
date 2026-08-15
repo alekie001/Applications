@@ -13,22 +13,34 @@ import java.util.List;
 
 @Dao
 public interface VisionItemDao {
-    
+
     @Insert
     long insert(VisionItem visionItem);
-    
+
     @Update
     void update(VisionItem visionItem);
-    
+
     @Delete
     void delete(VisionItem visionItem);
-    
+
     @Query("SELECT * FROM vision_items ORDER BY createdAt DESC")
     LiveData<List<VisionItem>> getAllVisionItems();
-    
+
+    @Query("SELECT * FROM vision_items ORDER BY createdAt DESC")
+    List<VisionItem> getAllVisionItemsSync();
+
     @Query("SELECT * FROM vision_items WHERE id = :id")
     LiveData<VisionItem> getVisionItemById(int id);
-    
+
     @Query("DELETE FROM vision_items WHERE id = :id")
     void deleteById(int id);
+
+    @Query("SELECT * FROM vision_items WHERE updatedAt >= :timestamp ORDER BY updatedAt DESC")
+    List<VisionItem> getModifiedSince(long timestamp);
+
+    @Query("SELECT id FROM vision_items WHERE updatedAt >= :timestamp")
+    List<Integer> getModifiedIds(long timestamp);
+
+    @Query("SELECT * FROM vision_items ORDER BY updatedAt DESC LIMIT :limit")
+    List<VisionItem> getRecentItems(int limit);
 }

@@ -3,6 +3,7 @@ package com.visionboard.app.domain.sync
 import android.content.Context
 import android.content.SharedPreferences
 import com.visionboard.app.models.SyncCheckpoint
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -12,7 +13,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class SyncCheckpointManager @Inject constructor(
-    context: Context
+    @ApplicationContext context: Context
 ) {
     companion object {
         private const val PREF_NAME = "visionboard_sync_checkpoints"

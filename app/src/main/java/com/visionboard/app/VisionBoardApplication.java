@@ -7,6 +7,7 @@ import androidx.work.NetworkType;
 import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 
+import com.visionboard.app.notifications.VisionBoardMessagingService;
 import com.visionboard.app.utils.NotificationHelper;
 import com.visionboard.app.utils.PreferenceManager;
 import com.visionboard.app.workers.BibleVerseInitializationWorker;
@@ -26,51 +27,52 @@ public class VisionBoardApplication extends Application {
 
         // Initialize notification channels
         NotificationHelper.createNotificationChannels(this);
-        
+
+        // Subscribe to notification topics so the app starts receiving updates
+        // immediately
+        VisionBoardMessagingService.subscribeToEventReminders();
+        VisionBoardMessagingService.subscribeToVisionUpdates();
+        VisionBoardMessagingService.subscribeToSyncStatus();
+
         // Initialize shared preferences and check if this is first launch
         PreferenceManager preferenceManager = new PreferenceManager(this);
-        
+
         if (preferenceManager.isFirstLaunch()) {
             // Load Bible verses on first launch
             WorkManager.getInstance(this).enqueue(
-                new androidx.work.OneTimeWorkRequest.Builder(BibleVerseInitializationWorker.class)
-                    .build()
-            );
-            
+                    new androidx.work.OneTimeWorkRequest.Builder(BibleVerseInitializationWorker.class)
+                            .build());
+
             // Mark as not first launch anymore
             preferenceManager.setFirstLaunch(false);
         }
-        
+
         // Schedule daily Bible verse reminder
         Constraints constraints = new Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.NONE)
-            .build();
-        
+                .setRequiredNetworkType(NetworkType.NOT_REQUIRED)
+                .build();
+
         PeriodicWorkRequest bibleVerseReminder = new PeriodicWorkRequest.Builder(
-            BibleVerseReminderWorker.class,
-            24, TimeUnit.HOURS
-        )
-        .setConstraints(constraints)
-        .build();
-        
+                BibleVerseReminderWorker.class,
+                24, TimeUnit.HOURS)
+                .setConstraints(constraints)
+                .build();
+
         WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-            "bible_verse_daily",
-            androidx.work.ExistingPeriodicWorkPolicy.KEEP,
-            bibleVerseReminder
-        );
-        
+                "bible_verse_daily",
+                androidx.work.ExistingPeriodicWorkPolicy.KEEP,
+                bibleVerseReminder);
+
         // Schedule daily motivation reminder
         PeriodicWorkRequest motivationReminder = new PeriodicWorkRequest.Builder(
-            MotivationReminderWorker.class,
-            24, TimeUnit.HOURS
-        )
-        .setConstraints(constraints)
-        .build();
-        
+                MotivationReminderWorker.class,
+                24, TimeUnit.HOURS)
+                .setConstraints(constraints)
+                .build();
+
         WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-            "motivation_daily",
-            androidx.work.ExistingPeriodicWorkPolicy.KEEP,
-            motivationReminder
-        );
+                "motivation_daily",
+                androidx.work.ExistingPeriodicWorkPolicy.KEEP,
+                motivationReminder);
     }
 }
