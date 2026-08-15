@@ -35,12 +35,12 @@ public interface StickyNoteDao {
     @Query("DELETE FROM sticky_notes WHERE id = :id")
     void deleteById(int id);
 
-    @Query("SELECT * FROM sticky_notes WHERE updatedAt >= :timestamp ORDER BY updatedAt DESC")
+    @Query("SELECT * FROM sticky_notes WHERE updatedAt > :timestamp ORDER BY updatedAt ASC")
     List<StickyNote> getModifiedSince(long timestamp);
 
-    @Query("SELECT id FROM sticky_notes WHERE updatedAt >= :timestamp")
+    @Query("SELECT id FROM sticky_notes WHERE updatedAt > :timestamp")
     List<Integer> getModifiedIds(long timestamp);
 
-    @Query("SELECT * FROM sticky_notes ORDER BY updatedAt DESC LIMIT :limit")
+    @Query("SELECT * FROM sticky_notes ORDER BY createdAt DESC LIMIT :limit")
     List<StickyNote> getRecentNotes(int limit);
 }

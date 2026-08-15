@@ -26,9 +26,6 @@ class SyncCheckpointManager @Inject constructor(
 
     private val prefs: SharedPreferences = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
 
-    /**
-     * Loads the current sync checkpoint from storage.
-     */
     fun loadCheckpoint(): SyncCheckpoint {
         return SyncCheckpoint(
             visionCheckpointTime = prefs.getLong(KEY_VISION_CHECKPOINT, 0L),
@@ -39,9 +36,6 @@ class SyncCheckpointManager @Inject constructor(
         )
     }
 
-    /**
-     * Saves a checkpoint to storage.
-     */
     fun saveCheckpoint(checkpoint: SyncCheckpoint) {
         prefs.edit().apply {
             putLong(KEY_VISION_CHECKPOINT, checkpoint.visionCheckpointTime)
@@ -57,58 +51,30 @@ class SyncCheckpointManager @Inject constructor(
         }
     }
 
-    /**
-     * Updates only the vision checkpoint timestamp.
-     */
     fun updateVisionCheckpoint(timestamp: Long) {
-        val current = loadCheckpoint()
-        saveCheckpoint(current.updateVisionCheckpoint(timestamp))
+        saveCheckpoint(loadCheckpoint().updateVisionCheckpoint(timestamp))
     }
 
-    /**
-     * Updates only the event checkpoint timestamp.
-     */
     fun updateEventCheckpoint(timestamp: Long) {
-        val current = loadCheckpoint()
-        saveCheckpoint(current.updateEventCheckpoint(timestamp))
+        saveCheckpoint(loadCheckpoint().updateEventCheckpoint(timestamp))
     }
 
-    /**
-     * Updates only the note checkpoint timestamp.
-     */
     fun updateNoteCheckpoint(timestamp: Long) {
-        val current = loadCheckpoint()
-        saveCheckpoint(current.updateNoteCheckpoint(timestamp))
+        saveCheckpoint(loadCheckpoint().updateNoteCheckpoint(timestamp))
     }
 
-    /**
-     * Updates all checkpoint timestamps to the given value.
-     * Called after a successful full sync.
-     */
     fun updateAllCheckpoints(timestamp: Long) {
-        val current = loadCheckpoint()
-        saveCheckpoint(current.updateAllCheckpoints(timestamp))
+        saveCheckpoint(loadCheckpoint().updateAllCheckpoints(timestamp))
     }
 
-    /**
-     * Records a sync error.
-     */
     fun recordError(errorMessage: String) {
-        val current = loadCheckpoint()
-        saveCheckpoint(current.setError(errorMessage))
+        saveCheckpoint(loadCheckpoint().setError(errorMessage))
     }
 
-    /**
-     * Clears any recorded error.
-     */
     fun clearError() {
-        val current = loadCheckpoint()
-        saveCheckpoint(current.setError(null))
+        saveCheckpoint(loadCheckpoint().setError(null))
     }
 
-    /**
-     * Resets all checkpoints to zero (for testing or full resync).
-     */
     fun resetCheckpoints() {
         prefs.edit().apply {
             remove(KEY_VISION_CHECKPOINT)
@@ -120,29 +86,13 @@ class SyncCheckpointManager @Inject constructor(
         }
     }
 
-    /**
-     * Returns the oldest checkpoint time (for incremental sync).
-     */
-    fun getOldestCheckpoint(): Long {
-        return loadCheckpoint().getOldestCheckpoint()
-    }
+    fun getOldestCheckpoint(): Long = loadCheckpoint().getOldestCheckpoint()
 
-    /**
-     * Returns time elapsed since last successful sync in milliseconds.
-     */
     fun getTimeSinceLastSync(): Long {
         val lastSync = loadCheckpoint().lastSyncTimestamp
-        return if (lastSync > 0) {
-            System.currentTimeMillis() - lastSync
-        } else {
-            Long.MAX_VALUE // Never synced
-        }
+        return if (lastSync > 0) System.currentTimeMillis() - lastSync else Long.MAX_VALUE
     }
 
-    /**
-     * Returns true if a sync is needed based on time elapsed.
-     * Default threshold: 24 hours
-     */
     fun isSyncNeeded(maxAgeMs: Long = 24 * 60 * 60 * 1000): Boolean {
         return getTimeSinceLastSync() > maxAgeMs
     }

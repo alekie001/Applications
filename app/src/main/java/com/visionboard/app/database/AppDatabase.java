@@ -2,15 +2,18 @@ package com.visionboard.app.database;
 
 import android.content.Context;
 
+import androidx.annotation.NonNull;
 import androidx.room.Database;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
+import androidx.room.migration.Migration;
+import androidx.sqlite.db.SupportSQLiteDatabase;
 
 import com.visionboard.app.models.BibleVerse;
 import com.visionboard.app.models.Event;
 import com.visionboard.app.models.StickyNote;
-import com.visionboard.app.models.VisionItem;
 import com.visionboard.app.models.User;
+import com.visionboard.app.models.VisionItem;
 
 @Database(entities = { VisionItem.class, Event.class, StickyNote.class, BibleVerse.class,
         User.class }, version = 2, exportSchema = false)
@@ -28,13 +31,30 @@ public abstract class AppDatabase extends RoomDatabase {
 
     public abstract UserDao userDao();
 
+    // Migration 1 -> 2: adds the `users` table and `events.updatedAt` column.
+    // Kept as a real migration (instead of relying solely on destructive fallback)
+    // so existing local data survives the Phase 2 upgrade.
+    static final Migration MIGRATION_1_2 = new Migration(1, 2) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `users` (" +
+                            "`id` TEXT NOT NULL, `name` TEXT NOT NULL, `email` TEXT NOT NULL, " +
+                            "`avatarUrl` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, " +
+                            "`updatedAt` INTEGER NOT NULL, `bio` TEXT NOT NULL, PRIMARY KEY(`id`))");
+            database.execSQL(
+                    "ALTER TABLE `events` ADD COLUMN `updatedAt` INTEGER NOT NULL DEFAULT 0");
+        }
+    };
+
     public static synchronized AppDatabase getInstance(Context context) {
         if (instance == null) {
             instance = Room.databaseBuilder(
                     context.getApplicationContext(),
                     AppDatabase.class,
                     "visionboard_database")
-                    .fallbackToDestructiveMigration()
+                    .addMigrations(MIGRATION_1_2)
+                    .fallbackToDestructiveMigration() // safety net for dev builds / skipped versions
                     .build();
         }
         return instance;

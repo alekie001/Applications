@@ -58,33 +58,25 @@ fun VisionBoardApp() {
             }
         } else {
             Box(modifier = Modifier.fillMaxSize()) {
-                if (isSignedIn) {
-                    // Main app with bottom navigation
-                    NavGraph(
-                        navController = navController,
-                        startDestination = Screen.Home.route
-                    )
-                    
-                    BottomNavigation(
-                        currentRoute = currentRoute,
-                        onNavigate = { route ->
-                            currentRoute = route
-                            navController.navigate(route) {
-                                popUpTo(navController.graph.startDestinationId) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
+                // Skip auth screens and launch home page directly
+                NavGraph(
+                    navController = navController,
+                    startDestination = Screen.Home.route
+                )
+                
+                BottomNavigation(
+                    currentRoute = currentRoute,
+                    onNavigate = { route ->
+                        currentRoute = route
+                        navController.navigate(route) {
+                            popUpTo(navController.graph.startDestinationId) {
+                                saveState = true
                             }
+                            launchSingleTop = true
+                            restoreState = true
                         }
-                    )
-                } else {
-                    // Auth screens (no bottom navigation)
-                    NavGraph(
-                        navController = navController,
-                        startDestination = Screen.Login.route
-                    )
-                }
+                    }
+                )
             }
         }
     }

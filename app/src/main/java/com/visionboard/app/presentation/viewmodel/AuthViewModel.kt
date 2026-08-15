@@ -44,20 +44,22 @@ class AuthViewModel @Inject constructor(
             ) {
                 userRepository.isUserSignedIn()
             }
-            
             when {
                 result == true -> {
                     _isSignedIn.value = true
+                    _authState.value = AuthState(isAuthenticated = true, isLoading = false)
                     _loadingState.value = AuthLoadingState.Idle
                 }
                 result == false -> {
                     _isSignedIn.value = false
+                    _authState.value = AuthState(isAuthenticated = false, isLoading = false)
                     _loadingState.value = AuthLoadingState.Idle
                 }
                 else -> {
                     // Timeout occurred
                     _loadingState.value = AuthLoadingState.AuthTimeout
                     _isSignedIn.value = false
+                    _authState.value = AuthState(isAuthenticated = false, isLoading = false, errorMessage = "Auth check timed out")
                     // Let user know and proceed to login screen
                 }
             }

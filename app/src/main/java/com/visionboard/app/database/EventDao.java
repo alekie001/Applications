@@ -38,12 +38,12 @@ public interface EventDao {
     @Query("DELETE FROM events WHERE id = :id")
     void deleteById(int id);
 
-    @Query("SELECT * FROM events WHERE updatedAt >= :timestamp ORDER BY updatedAt DESC")
+    @Query("SELECT * FROM events WHERE updatedAt > :timestamp ORDER BY updatedAt ASC")
     List<Event> getModifiedSince(long timestamp);
 
-    @Query("SELECT id FROM events WHERE updatedAt >= :timestamp")
+    @Query("SELECT id FROM events WHERE updatedAt > :timestamp")
     List<Integer> getModifiedIds(long timestamp);
 
-    @Query("SELECT * FROM events ORDER BY updatedAt DESC LIMIT :limit")
+    @Query("SELECT * FROM events ORDER BY eventTime DESC LIMIT :limit")
     List<Event> getRecentEvents(int limit);
 }

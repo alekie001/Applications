@@ -14,8 +14,6 @@ import com.visionboard.app.presentation.ui.screens.HomeScreen
 import com.visionboard.app.presentation.ui.screens.VisionScreen
 import com.visionboard.app.presentation.ui.screens.EventsScreen
 import com.visionboard.app.presentation.ui.screens.NotesScreen
-import com.visionboard.app.presentation.ui.screens.LoginScreen
-import com.visionboard.app.presentation.ui.screens.SignUpScreen
 import com.visionboard.app.presentation.ui.screens.SettingsScreen
 import com.visionboard.app.presentation.ui.screens.SplashScreen
 import com.visionboard.app.presentation.viewmodel.HomeViewModel
@@ -40,23 +38,15 @@ fun NavGraph(
             composable(Screen.Splash.route) {
                 val authViewModel: AuthViewModel = hiltViewModel()
                 val loadingState = authViewModel.loadingState.observeAsState(AuthLoadingState.Idle)
-                val isSignedIn = authViewModel.isSignedIn.observeAsState(initial = false)
                 
-                // Navigate away when auth check is done
-                if (isSignedIn.value == true) {
-                    navController.navigate(Screen.Home.route) {
-                        popUpTo(Screen.Splash.route) { inclusive = true }
-                    }
-                } else if (loadingState.value !is AuthLoadingState.CheckingAuth && loadingState.value !is AuthLoadingState.Idle) {
-                    // Auth check failed or timed out, go to login
-                    navController.navigate(Screen.Login.route) {
-                        popUpTo(Screen.Splash.route) { inclusive = true }
-                    }
+                // Always navigate to Home, skipping auth checks
+                navController.navigate(Screen.Home.route) {
+                    popUpTo(Screen.Splash.route) { inclusive = true }
                 }
                 
                 SplashScreen(
                     onTimeout = {
-                        navController.navigate(Screen.Login.route) {
+                        navController.navigate(Screen.Home.route) {
                             popUpTo(Screen.Splash.route) { inclusive = true }
                         }
                     },
@@ -117,6 +107,7 @@ fun NavGraph(
                 SettingsScreen(authViewModel = authViewModel)
             }
             
+            /* Commented out Login and SignUp screens to bypass auth
             composable(
                 route = Screen.Login.route,
                 deepLinks = listOf(
@@ -156,6 +147,7 @@ fun NavGraph(
                     }
                 )
             }
+            */
         }
     }
 }
