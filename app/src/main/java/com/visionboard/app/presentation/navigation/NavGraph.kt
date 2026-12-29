@@ -3,6 +3,8 @@ package com.visionboard.app.presentation.navigation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -16,6 +18,8 @@ import com.visionboard.app.presentation.ui.screens.EventsScreen
 import com.visionboard.app.presentation.ui.screens.NotesScreen
 import com.visionboard.app.presentation.ui.screens.SettingsScreen
 import com.visionboard.app.presentation.ui.screens.SplashScreen
+import com.visionboard.app.presentation.ui.screens.LoginScreen
+import com.visionboard.app.presentation.ui.screens.SignUpScreen
 import com.visionboard.app.presentation.viewmodel.HomeViewModel
 import com.visionboard.app.presentation.viewmodel.VisionViewModel
 import com.visionboard.app.presentation.viewmodel.EventsViewModel
@@ -26,97 +30,99 @@ import com.visionboard.app.models.AuthLoadingState
 @Composable
 fun NavGraph(
     navController: NavHostController,
+    authViewModel: AuthViewModel,
     startDestination: String = Screen.Splash.route,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onContinueAsGuest: () -> Unit = {},
+    onSignOutOfGuestMode: () -> Unit = {}
 ) {
     Box(modifier = modifier.fillMaxSize()) {
         NavHost(
             navController = navController,
             startDestination = startDestination
         ) {
-            // Splash Screen - shows during auth check with 5-second timeout
+            // Splash Screen — only reached via direct/deep-link navigation to "splash".
+            // Normal app startup is gated earlier in VisionBoardApp (which decides
+            // Home vs Login before NavGraph is even composed), so this is a fallback
+            // path rather than the primary flow.
             composable(Screen.Splash.route) {
-                val authViewModel: AuthViewModel = hiltViewModel()
                 val loadingState = authViewModel.loadingState.observeAsState(AuthLoadingState.Idle)
-                
-                // Always navigate to Home, skipping auth checks
-                navController.navigate(Screen.Home.route) {
-                    popUpTo(Screen.Splash.route) { inclusive = true }
+                val isSignedIn by authViewModel.isSignedIn.observeAsState(initial = false)
+                val authState by authViewModel.authState.observeAsState()
+                val isCheckingAuth = authState?.isLoading ?: true
+
+                LaunchedEffect(isCheckingAuth, isSignedIn) {
+                    if (!isCheckingAuth) {
+                        val destination = if (isSignedIn) Screen.Home.route else Screen.Login.route
+                        navController.navigate(destination) {
+                            popUpTo(Screen.Splash.route) { inclusive = true }
+                        }
+                    }
                 }
-                
+
                 SplashScreen(
                     onTimeout = {
-                        navController.navigate(Screen.Home.route) {
+                        navController.navigate(Screen.Login.route) {
                             popUpTo(Screen.Splash.route) { inclusive = true }
                         }
                     },
                     isLoading = loadingState.value is AuthLoadingState.CheckingAuth
                 )
             }
-            
+
             composable(Screen.Home.route) {
                 val viewModel: HomeViewModel = hiltViewModel()
                 HomeScreen(viewModel = viewModel)
             }
-            
+
             composable(
                 route = Screen.Vision.route,
                 deepLinks = listOf(
-                    navDeepLink {
-                        uriPattern = "visionboard://open/vision"
-                    }
+                    navDeepLink { uriPattern = "visionboard://open/vision" }
                 )
             ) {
                 val viewModel: VisionViewModel = hiltViewModel()
                 VisionScreen(viewModel = viewModel)
             }
-            
+
             composable(
                 route = Screen.Events.route,
                 deepLinks = listOf(
-                    navDeepLink {
-                        uriPattern = "visionboard://open/events"
-                    }
+                    navDeepLink { uriPattern = "visionboard://open/events" }
                 )
             ) {
                 val viewModel: EventsViewModel = hiltViewModel()
                 EventsScreen(viewModel = viewModel)
             }
-            
+
             composable(
                 route = Screen.Notes.route,
                 deepLinks = listOf(
-                    navDeepLink {
-                        uriPattern = "visionboard://open/notes"
-                    }
+                    navDeepLink { uriPattern = "visionboard://open/notes" }
                 )
             ) {
                 val viewModel: NotesViewModel = hiltViewModel()
                 NotesScreen(viewModel = viewModel)
             }
-            
+
             composable(
                 route = Screen.Settings.route,
                 deepLinks = listOf(
-                    navDeepLink {
-                        uriPattern = "visionboard://open/settings"
-                    }
+                    navDeepLink { uriPattern = "visionboard://open/settings" }
                 )
             ) {
-                val authViewModel: AuthViewModel = hiltViewModel()
-                SettingsScreen(authViewModel = authViewModel)
+                SettingsScreen(
+                    authViewModel = authViewModel,
+                    onSignInClick = onSignOutOfGuestMode
+                )
             }
-            
-            /* Commented out Login and SignUp screens to bypass auth
+
             composable(
                 route = Screen.Login.route,
                 deepLinks = listOf(
-                    navDeepLink {
-                        uriPattern = "visionboard://open/login"
-                    }
+                    navDeepLink { uriPattern = "visionboard://open/login" }
                 )
             ) {
-                val authViewModel: AuthViewModel = hiltViewModel()
                 LoginScreen(
                     viewModel = authViewModel,
                     onSignUpClick = {
@@ -124,19 +130,17 @@ fun NavGraph(
                             // Don't add login to backstack for signup flow
                             popUpTo(Screen.Login.route) { inclusive = false }
                         }
-                    }
+                    },
+                    onGuestClick = onContinueAsGuest
                 )
             }
-            
+
             composable(
                 route = Screen.SignUp.route,
                 deepLinks = listOf(
-                    navDeepLink {
-                        uriPattern = "visionboard://open/signup"
-                    }
+                    navDeepLink { uriPattern = "visionboard://open/signup" }
                 )
             ) {
-                val authViewModel: AuthViewModel = hiltViewModel()
                 SignUpScreen(
                     viewModel = authViewModel,
                     onSignInClick = {
@@ -147,8 +151,6 @@ fun NavGraph(
                     }
                 )
             }
-            */
         }
     }
 }
-

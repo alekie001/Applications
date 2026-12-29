@@ -7,6 +7,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,26 +31,24 @@ fun VisionBoardApp() {
         val authViewModel: AuthViewModel = hiltViewModel()
         val isSignedIn by authViewModel.isSignedIn.observeAsState(initial = false)
         val authState by authViewModel.authState.observeAsState()
-        val isLoading = authState?.isLoading ?: true
-        
-        val navController = rememberNavController()
+        // Only the initial auth check replaces the screen; sign-in progress stays on the form.
+        val isLoading = authState == null
+
+        // Lets a person use the app locally without an account.
+        var guestMode by rememberSaveable { mutableStateOf(false) }
+        val showMainApp = isSignedIn || guestMode
+
+        // A fresh controller per graph, so one never restores the other's back stack.
+        val navController = key(showMainApp) { rememberNavController() }
         val backStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = backStackEntry?.destination?.route ?: Screen.Home.route
         
-        // Determine if we should show auth screens or main app
         LaunchedEffect(isSignedIn) {
-            if (isSignedIn) {
-                // Navigate to home if currently on auth screen
-                if (navController.currentDestination?.route in listOf(Screen.Login.route, Screen.SignUp.route)) {
-                    navController.navigate(Screen.Home.route) {
-                        popUpTo(Screen.Login.route) { inclusive = true }
-                    }
-                }
-            }
+            if (isSignedIn) guestMode = false
         }
-        
+
         if (isLoading) {
-            // Show loading screen while checking auth status
+            // Checking auth status
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -55,12 +57,13 @@ fun VisionBoardApp() {
             ) {
                 CircularProgressIndicator(color = Gold)
             }
-        } else {
+        } else if (showMainApp) {
             Box(modifier = Modifier.fillMaxSize()) {
-                // Skip auth screens and launch home page directly
                 NavGraph(
                     navController = navController,
-                    startDestination = Screen.Home.route
+                    authViewModel = authViewModel,
+                    startDestination = Screen.Home.route,
+                    onSignOutOfGuestMode = { guestMode = false }
                 )
                 
                 BottomNavigation(
@@ -77,6 +80,13 @@ fun VisionBoardApp() {
                     }
                 )
             }
+        } else {
+            NavGraph(
+                navController = navController,
+                authViewModel = authViewModel,
+                startDestination = Screen.Login.route,
+                onContinueAsGuest = { guestMode = true }
+            )
         }
     }
 }

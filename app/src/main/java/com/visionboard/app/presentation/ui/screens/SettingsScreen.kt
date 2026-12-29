@@ -24,7 +24,10 @@ import com.visionboard.app.presentation.ui.theme.*
 import com.visionboard.app.presentation.viewmodel.AuthViewModel
 
 @Composable
-fun SettingsScreen(authViewModel: AuthViewModel) {
+fun SettingsScreen(
+    authViewModel: AuthViewModel,
+    onSignInClick: () -> Unit = {}
+) {
     val isSignedIn by authViewModel.isSignedIn.observeAsState(false)
     
     LazyColumn(
@@ -63,8 +66,8 @@ fun SettingsScreen(authViewModel: AuthViewModel) {
                 SettingsItem(
                     icon = Icons.Default.Person,
                     title = "Sign In",
-                    description = "Create or sign in to your account",
-                    onClick = { /* Navigate to auth */ }
+                    description = "You're using VisionBoard+ as a guest — sign in to back up and sync your data",
+                    onClick = onSignInClick
                 )
             }
         } else {
@@ -226,5 +229,3 @@ fun SettingsItem(
         }
     }
 }
-
-
