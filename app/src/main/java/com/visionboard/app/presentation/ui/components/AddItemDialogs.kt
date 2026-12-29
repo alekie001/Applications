@@ -2,6 +2,7 @@ package com.visionboard.app.presentation.ui.components
 
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -22,10 +23,23 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.visionboard.app.data.local.ImageStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import com.visionboard.app.presentation.ui.theme.*
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+
+private suspend fun saveImage(context: Context, uri: Uri): String? = withContext(Dispatchers.IO) {
+    runCatching {
+        context.contentResolver.openInputStream(uri)!!.use { input ->
+            Uri.fromFile(ImageStore.copyInto(input, File(context.filesDir, "vision_images"))).toString()
+        }
+    }.getOrNull()
+}
 
 @Composable
 fun AddVisionItemDialog(
@@ -36,11 +50,18 @@ fun AddVisionItemDialog(
     var description by remember { mutableStateOf("") }
     var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
     var titleError by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var imageError by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     val imagePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
-        if (uri != null) selectedImageUri = uri
+        if (uri != null) {
+            selectedImageUri = uri
+            imageError = false
+        }
     }
 
     AlertDialog(
@@ -107,14 +128,30 @@ fun AddVisionItemDialog(
                         }
                     }
                 }
+                if (imageError) {
+                    Text(
+                        "Couldn't read that image. Pick another one.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            TextButton(enabled = !saving, onClick = {
                 if (title.isBlank()) {
                     titleError = true
                 } else {
-                    onSave(title.trim(), description.trim(), selectedImageUri?.toString() ?: "")
+                    saving = true
+                    scope.launch {
+                        val imagePath = selectedImageUri?.let { saveImage(context, it) }
+                        if (selectedImageUri != null && imagePath == null) {
+                            imageError = true
+                            saving = false
+                        } else {
+                            onSave(title.trim(), description.trim(), imagePath ?: "")
+                        }
+                    }
                 }
             }) {
                 Text("Save", color = Gold)
