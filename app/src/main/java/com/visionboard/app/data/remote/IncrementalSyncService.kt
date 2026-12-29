@@ -8,6 +8,7 @@ import com.visionboard.app.domain.repository.StickyNoteRepository
 import com.visionboard.app.domain.sync.RetryPolicy
 import com.visionboard.app.domain.sync.SyncCheckpointManager
 import com.visionboard.app.domain.sync.SyncResult
+import com.visionboard.app.domain.sync.syncSince
 import com.visionboard.app.models.SyncStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -75,50 +76,45 @@ class IncrementalSyncService @Inject constructor(
                     _syncStatus.postValue(SyncStatus(isSyncing = true))
                     
                     val checkpoint = checkpointManager.loadCheckpoint()
-                    val oldestCheckpoint = checkpoint.getOldestCheckpoint()
-                    
-                    // If never synced before, use checkpoint from 30 days ago to avoid overload
-                    val syncThreshold = if (oldestCheckpoint == 0L) {
-                        System.currentTimeMillis() - (30 * 24 * 60 * 60 * 1000) // 30 days ago
-                    } else {
-                        oldestCheckpoint
-                    }
                     
                     var itemsSynced = 0
                     val errors = mutableListOf<String>()
                     
                     // Sync modified visions
                     try {
-                        val visions = visionRepository.getModifiedSince(syncThreshold)
-                        if (visions.isNotEmpty()) {
-                            firestoreService.saveVisions(userId, visions)
-                            itemsSynced += visions.size
-                            checkpointManager.updateVisionCheckpoint(System.currentTimeMillis())
-                        }
+                        itemsSynced += syncSince(
+                            since = checkpoint.visionCheckpointTime,
+                            startedAt = startTime,
+                            load = { visionRepository.getModifiedSince(it) },
+                            save = { firestoreService.saveVisions(userId, it) },
+                            advance = { checkpointManager.updateVisionCheckpoint(it) }
+                        )
                     } catch (e: Exception) {
                         errors.add("Vision sync failed: ${e.message}")
                     }
                     
                     // Sync modified events
                     try {
-                        val events = eventRepository.getModifiedSince(syncThreshold)
-                        if (events.isNotEmpty()) {
-                            firestoreService.saveEvents(userId, events)
-                            itemsSynced += events.size
-                            checkpointManager.updateEventCheckpoint(System.currentTimeMillis())
-                        }
+                        itemsSynced += syncSince(
+                            since = checkpoint.eventCheckpointTime,
+                            startedAt = startTime,
+                            load = { eventRepository.getModifiedSince(it) },
+                            save = { firestoreService.saveEvents(userId, it) },
+                            advance = { checkpointManager.updateEventCheckpoint(it) }
+                        )
                     } catch (e: Exception) {
                         errors.add("Event sync failed: ${e.message}")
                     }
                     
                     // Sync modified notes
                     try {
-                        val notes = noteRepository.getModifiedSince(syncThreshold)
-                        if (notes.isNotEmpty()) {
-                            firestoreService.saveNotes(userId, notes)
-                            itemsSynced += notes.size
-                            checkpointManager.updateNoteCheckpoint(System.currentTimeMillis())
-                        }
+                        itemsSynced += syncSince(
+                            since = checkpoint.noteCheckpointTime,
+                            startedAt = startTime,
+                            load = { noteRepository.getModifiedSince(it) },
+                            save = { firestoreService.saveNotes(userId, it) },
+                            advance = { checkpointManager.updateNoteCheckpoint(it) }
+                        )
                     } catch (e: Exception) {
                         errors.add("Note sync failed: ${e.message}")
                     }
@@ -201,7 +197,7 @@ class IncrementalSyncService @Inject constructor(
                     // Full sync of all data
                     try {
                         val visions = visionRepository.getAllVisionItemsSync()
-                        firestoreService.saveVisions(userId, visions)
+                        firestoreService.saveVisions(userId, visions).getOrThrow()
                         itemsSynced += visions.size
                     } catch (e: Exception) {
                         errors.add("Vision sync: ${e.message}")
@@ -209,7 +205,7 @@ class IncrementalSyncService @Inject constructor(
                     
                     try {
                         val events = eventRepository.getAllEventsSync()
-                        firestoreService.saveEvents(userId, events)
+                        firestoreService.saveEvents(userId, events).getOrThrow()
                         itemsSynced += events.size
                     } catch (e: Exception) {
                         errors.add("Event sync: ${e.message}")
@@ -217,7 +213,7 @@ class IncrementalSyncService @Inject constructor(
                     
                     try {
                         val notes = noteRepository.getAllNotesSync()
-                        firestoreService.saveNotes(userId, notes)
+                        firestoreService.saveNotes(userId, notes).getOrThrow()
                         itemsSynced += notes.size
                     } catch (e: Exception) {
                         errors.add("Note sync: ${e.message}")
@@ -232,7 +228,7 @@ class IncrementalSyncService @Inject constructor(
                     )
                     
                     _syncStatus.postValue(newStatus)
-                    checkpointManager.updateAllCheckpoints(System.currentTimeMillis())
+                    if (errors.isEmpty()) checkpointManager.updateAllCheckpoints(startTime)
                     checkpointManager.clearError()
                     
                     return@withContext SyncResult.Success(

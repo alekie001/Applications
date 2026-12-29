@@ -1,6 +1,7 @@
 package com.visionboard.app.models;
 
 import androidx.room.Entity;
+import androidx.room.Ignore;
 import androidx.room.PrimaryKey;
 
 import java.io.Serializable;
@@ -19,6 +20,10 @@ public class Event implements Serializable {
     public long createdAt;
     public long updatedAt; // Required by EventRepository.getModifiedSince() for incremental sync
 
+    public Event() {
+    }
+
+    @Ignore
     public Event(String title, String description, long eventTime, int reminderMinutes) {
         this.title = title;
         this.description = description;

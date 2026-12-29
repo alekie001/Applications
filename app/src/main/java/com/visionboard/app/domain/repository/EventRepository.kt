@@ -31,7 +31,12 @@ class EventRepository @Inject constructor(
         eventDao.insert(event)
     }
     
+    suspend fun upsertEvent(event: Event) = withContext(Dispatchers.IO) {
+        eventDao.upsert(event)
+    }
+    
     suspend fun updateEvent(event: Event) = withContext(Dispatchers.IO) {
+        event.updatedAt = System.currentTimeMillis()
         eventDao.update(event)
     }
     

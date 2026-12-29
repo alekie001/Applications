@@ -25,45 +25,45 @@
 ## Tasks
 
 ### Task 1: Checkpoint the current work
-- [ ] Unstage the doc deletions (files are identical to HEAD), branch `stabilize`, commit the four modified Compose files and `AddItemDialogs.kt`.
+- [x] Unstage the doc deletions (files are identical to HEAD), branch `stabilize`, commit the four modified Compose files and `AddItemDialogs.kt`.
 
 ### Task 2: Restore the build
 **Files:** `gradle/wrapper/gradle-wrapper.properties`, `build.gradle`
-- [ ] Set the wrapper to `gradle-8.13-bin.zip`.
-- [ ] Run `./gradlew assembleDebug testDebugUnitTest`; fix whatever else fails. Expected: `BUILD SUCCESSFUL`.
+- [x] Set the wrapper to `gradle-8.13-bin.zip`.
+- [x] Run `./gradlew assembleDebug testDebugUnitTest`; fix whatever else fails. Expected: `BUILD SUCCESSFUL`.
 
 ### Task 3: Bottom bar placement and selection
 **Files:** `presentation/ui/VisionBoardApp.kt`, `presentation/navigation/BottomNavigation.kt`
-- [ ] `BottomNavigation(currentRoute, onNavigate, modifier: Modifier = Modifier)`; align `Alignment.BottomCenter`.
-- [ ] Derive the selected route from `navController.currentBackStackEntryAsState()`.
+- [x] `BottomNavigation(currentRoute, onNavigate, modifier: Modifier = Modifier)`; align `Alignment.BottomCenter`.
+- [x] Derive the selected route from `navController.currentBackStackEntryAsState()`.
 
 ### Task 4: Keep vision images
 **Files:** create `data/local/ImageStore.kt`, test `ImageStoreTest.kt`; modify `AddItemDialogs.kt`
 **Produces:** `ImageStore.copyInto(input: InputStream, dir: File): File`
-- [ ] Test first: copied bytes equal the source; two copies get different names; a failing stream leaves no file behind.
-- [ ] Implement; the dialog copies the picked image into `filesDir/vision_images` off the main thread and saves the `file://` URI.
+- [x] Test first: copied bytes equal the source; two copies get different names; a failing stream leaves no file behind.
+- [x] Implement; the dialog copies the picked image into `filesDir/vision_images` off the main thread and saves the `file://` URI.
 
 ### Task 5: Guest mode and login
 **Files:** `VisionBoardApp.kt`, `NavGraph.kt`, `AuthScreens.kt`, `SettingsScreen.kt` (source: `gradle/files2/`)
-- [ ] Merge the stage 2 patch, keeping Task 3's changes. Signed out shows Login with "Continue without an account"; Settings "Sign In" returns there.
+- [x] Merge the stage 2 patch, keeping Task 3's changes. Signed out shows Login with "Continue without an account"; Settings "Sign In" returns there.
 
 ### Task 6: Real account deletion
 **Files:** `FirebaseAuthService.kt`, `FirebaseFirestoreService.kt`, `domain/repository/UserRepository.kt`, `SettingsScreen.kt`
 **Produces:** `FirebaseAuthService.deleteCurrentUser(): Result<Unit>`, `FirebaseAuthService.requiresRecentLogin(): Boolean`
-- [ ] Order: check recent login, delete `visions`/`events`/`notes` documents, user document, Auth user, local row. Any failure stops and is returned.
-- [ ] Confirmation dialog before deleting.
+- [x] Order: check recent login, delete `visions`/`events`/`notes` documents, user document, Auth user, local row. Any failure stops and is returned.
+- [x] Confirmation dialog before deleting.
 
 ### Task 7: Event reminders
 **Files:** create `notifications/ReminderScheduler.kt`, `notifications/BootReceiver.kt`, test `ReminderTimeTest.kt`; modify `EventsViewModel.kt`, `AndroidManifest.xml`
 **Produces:** `reminderTriggerAt(eventTime: Long, reminderMinutes: Int, now: Long): Long?`; `ReminderScheduler.schedule(event: Event)`, `cancel(eventId: Int)`
-- [ ] Test first: future event returns `eventTime - minutes`; reminder time past but event future returns `now`; past event returns `null`.
-- [ ] Schedule on add, cancel on complete and delete, reschedule on boot. Alarm request code is the event id. Fall back to `setAndAllowWhileIdle` without exact-alarm permission.
+- [x] Test first: future event returns `eventTime - minutes`; reminder time past but event future returns `now`; past event returns `null`.
+- [x] Schedule on add, cancel on complete and delete, reschedule on boot. Alarm request code is the event id. Fall back to `setAndAllowWhileIdle` without exact-alarm permission.
 
 ### Task 8: Sync correctness (stays unconnected until Firebase is real)
 **Files:** `FirestoreSyncService.kt`, `IncrementalSyncService.kt`, the three DAOs, the four models, `EventsViewModel.kt`
-- [ ] A failed `Result` from any save is an error and does not advance its checkpoint.
-- [ ] Set `updatedAt` on every update.
-- [ ] Pull uses an upsert (`OnConflictStrategy.REPLACE`); models get no-argument constructors for Firestore.
+- [x] A failed `Result` from any save is an error and does not advance its checkpoint.
+- [x] Set `updatedAt` on every update.
+- [x] Pull uses an upsert (`OnConflictStrategy.REPLACE`); models get no-argument constructors for Firestore.
 
 ### Task 9: Remove legacy code and old docs (needs the owner's go-ahead)
 - [ ] Delete the unused Fragment code, patch folders and phase reports; move the verse worker to the Kotlin repository.

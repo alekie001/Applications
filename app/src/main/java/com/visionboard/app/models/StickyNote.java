@@ -1,6 +1,7 @@
 package com.visionboard.app.models;
 
 import androidx.room.Entity;
+import androidx.room.Ignore;
 import androidx.room.PrimaryKey;
 
 import java.io.Serializable;
@@ -18,6 +19,10 @@ public class StickyNote implements Serializable {
     public long createdAt;
     public long updatedAt;
     
+    public StickyNote() {
+    }
+
+    @Ignore
     public StickyNote(String content, String color) {
         this.content = content;
         this.color = color;

@@ -29,7 +29,6 @@ class EventsViewModel @Inject constructor(
     
     fun updateEvent(event: Event) {
         viewModelScope.launch {
-            event.updatedAt = System.currentTimeMillis()
             eventRepository.updateEvent(event)
             reminderScheduler.cancel(event.id)
             if (!event.isCompleted) reminderScheduler.schedule(event)
@@ -53,7 +52,6 @@ class EventsViewModel @Inject constructor(
     fun markEventAsCompleted(event: Event) {
         viewModelScope.launch {
             event.isCompleted = true
-            event.updatedAt = System.currentTimeMillis()
             eventRepository.updateEvent(event)
             reminderScheduler.cancel(event.id)
         }
