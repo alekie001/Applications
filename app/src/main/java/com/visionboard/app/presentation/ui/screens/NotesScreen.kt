@@ -8,9 +8,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.visionboard.app.presentation.ui.components.AddStickyNoteDialog
 import com.visionboard.app.presentation.ui.components.NotesColumn
 import com.visionboard.app.presentation.ui.theme.Gold
 import com.visionboard.app.presentation.ui.theme.TextMuted
@@ -18,9 +22,10 @@ import com.visionboard.app.presentation.ui.theme.TextPrimary
 import com.visionboard.app.presentation.viewmodel.NotesViewModel
 
 @Composable
-fun NotesScreen(viewModel: NotesViewModel, onFabClick: () -> Unit = {}) {
+fun NotesScreen(viewModel: NotesViewModel) {
     val notes by viewModel.allNotes.observeAsState(emptyList())
-    
+    var showAddDialog by remember { mutableStateOf(false) }
+
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier
@@ -47,7 +52,7 @@ fun NotesScreen(viewModel: NotesViewModel, onFabClick: () -> Unit = {}) {
                     )
                 }
             }
-            
+
             // Notes
             item {
                 if (notes.isNotEmpty()) {
@@ -61,15 +66,15 @@ fun NotesScreen(viewModel: NotesViewModel, onFabClick: () -> Unit = {}) {
                     )
                 }
             }
-            
+
             item {
                 Spacer(modifier = Modifier.height(16.dp))
             }
         }
-        
+
         // FAB
         FloatingActionButton(
-            onClick = onFabClick,
+            onClick = { showAddDialog = true },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = 20.dp, bottom = 70.dp),
@@ -78,5 +83,15 @@ fun NotesScreen(viewModel: NotesViewModel, onFabClick: () -> Unit = {}) {
         ) {
             Icon(Icons.Default.Add, contentDescription = "Add Note")
         }
+    }
+
+    if (showAddDialog) {
+        AddStickyNoteDialog(
+            onDismiss = { showAddDialog = false },
+            onSave = { content, color ->
+                viewModel.addNote(content, color)
+                showAddDialog = false
+            }
+        )
     }
 }
