@@ -37,7 +37,6 @@ android {
     }
 
     buildFeatures {
-        viewBinding true
         compose true
     }
 
@@ -98,29 +97,17 @@ dependencies {
     // WorkManager
     implementation 'androidx.work:work-runtime-ktx:2.9.0'
 
-    // Navigation Component (legacy Fragment-based screens still present in tree)
-    implementation 'androidx.navigation:navigation-fragment:2.7.7'
-    implementation 'androidx.navigation:navigation-ui:2.7.7'
-
     // Material Design 3 (XML themes)
     implementation 'com.google.android.material:material:1.12.0'
 
-    // Glide (image loading, used by legacy Fragment adapters)
-    implementation 'com.github.bumptech.glide:glide:4.16.0'
-    annotationProcessor 'com.github.bumptech.glide:compiler:4.16.0'
-
     // Coil (image loading, used by Compose VisionCard etc.)
     implementation 'io.coil-kt:coil-compose:2.6.0'
-
-    // ViewPager2 (carousel)
-    implementation 'androidx.viewpager2:viewpager2:1.1.0'
 
     // JSON serialization
     implementation 'com.google.code.gson:gson:2.10.1'
 
     // AndroidX Core
     implementation 'androidx.appcompat:appcompat:1.6.1'
-    implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
 
     // Testing
     testImplementation 'junit:junit:4.13.2'

@@ -65,8 +65,8 @@
 - [x] Set `updatedAt` on every update.
 - [x] Pull uses an upsert (`OnConflictStrategy.REPLACE`); models get no-argument constructors for Firestore.
 
-### Task 9: Remove legacy code and old docs (needs the owner's go-ahead)
-- [ ] Delete the unused Fragment code, patch folders and phase reports; move the verse worker to the Kotlin repository.
+### Task 9: Remove legacy code and old docs (approved by the owner)
+- [x] Delete the unused Fragment code, patch folders and phase reports; move the verse worker to the Kotlin repository.
 
 ## Needs the owner
 A real `google-services.json` and Firestore security rules. Sign-in and sync cannot be verified without them.
