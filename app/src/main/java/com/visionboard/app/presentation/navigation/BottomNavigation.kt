@@ -36,10 +36,11 @@ val bottomNavItems = listOf(
 @Composable
 fun BottomNavigation(
     currentRoute: String,
-    onNavigate: (String) -> Unit
+    onNavigate: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(60.dp)
             .background(DeepDark.copy(alpha = 0.95f))
