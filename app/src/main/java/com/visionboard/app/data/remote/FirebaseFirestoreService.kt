@@ -137,7 +137,14 @@ class FirebaseFirestoreService @Inject constructor() {
     
     // Delete operations
     suspend fun deleteUser(userId: String): Result<Unit> = try {
-        db.collection("users").document(userId).delete().await()
+        val userDocument = db.collection("users").document(userId)
+        // Deleting a document leaves its subcollections behind, so remove them first.
+        for (collection in listOf("visions", "events", "notes")) {
+            for (item in userDocument.collection(collection).get().await().documents) {
+                item.reference.delete().await()
+            }
+        }
+        userDocument.delete().await()
         Result.success(Unit)
     } catch (e: Exception) {
         Result.failure(e)

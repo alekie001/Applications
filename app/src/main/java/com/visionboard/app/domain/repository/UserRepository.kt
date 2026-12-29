@@ -5,6 +5,7 @@ import com.visionboard.app.database.UserDao
 import com.visionboard.app.models.User
 import com.visionboard.app.data.remote.FirebaseAuthService
 import com.visionboard.app.data.remote.FirebaseFirestoreService
+import com.visionboard.app.domain.account.AccountDeletion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -116,21 +117,13 @@ class UserRepository @Inject constructor(
     fun isUserSignedIn(): Boolean = firebaseAuthService.isUserSignedIn()
     
     suspend fun deleteAccount(): Result<Unit> {
-        return try {
-            val userId = firebaseAuthService.currentUserId
-            if (userId != null) {
-                // Delete from Firestore
-                firestoreService.deleteUser(userId)
-                // Delete from local DB
-                withContext(Dispatchers.IO) {
-                    userDao.clearAll()
-                }
-                Result.success(Unit)
-            } else {
-                Result.failure(Exception("No user signed in"))
-            }
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
+        val userId = firebaseAuthService.currentUserId
+            ?: return Result.failure(Exception("No user signed in"))
+        return AccountDeletion.run(
+            loginIsRecent = !firebaseAuthService.requiresRecentLogin(),
+            { firestoreService.deleteUser(userId) },
+            { firebaseAuthService.deleteCurrentUser() },
+            { runCatching { withContext(Dispatchers.IO) { userDao.clearAll() } } }
+        )
     }
 }

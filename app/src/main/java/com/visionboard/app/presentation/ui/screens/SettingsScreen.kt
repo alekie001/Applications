@@ -29,6 +29,25 @@ fun SettingsScreen(
     onSignInClick: () -> Unit = {}
 ) {
     val isSignedIn by authViewModel.isSignedIn.observeAsState(false)
+    val authState by authViewModel.authState.observeAsState()
+    var confirmDelete by remember { mutableStateOf(false) }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Delete account?") },
+            text = { Text("This permanently deletes your account and its cloud data. Items saved on this device stay.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    authViewModel.deleteAccount()
+                }) { Text("Delete", color = Color(0xFFFF6B6B)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) { Text("Cancel") }
+            }
+        )
+    }
     
     LazyColumn(
         modifier = Modifier
@@ -157,12 +176,23 @@ fun SettingsScreen(
                 SettingsItem(
                     title = "Delete Account",
                     description = "Permanently delete your account",
-                    onClick = { authViewModel.deleteAccount() },
+                    onClick = { confirmDelete = true },
                     isDanger = true
                 )
             }
         }
         
+        authState?.errorMessage?.let { message ->
+            item {
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color(0xFFFF6B6B),
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                )
+            }
+        }
+
         item {
             Spacer(modifier = Modifier.height(16.dp))
         }
