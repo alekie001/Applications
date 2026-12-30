@@ -1,5 +1,7 @@
 package com.visionboard.app.presentation.ui.screens
 
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.visionboard.app.presentation.ui.components.SectionLabel
 import com.visionboard.app.presentation.ui.theme.*
@@ -32,6 +35,32 @@ fun SettingsScreen(
     val isSignedIn by authViewModel.isSignedIn.observeAsState(false)
     val authState by authViewModel.authState.observeAsState()
     var confirmDelete by remember { mutableStateOf(false) }
+    var showBackupInfo by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+
+    if (showBackupInfo) {
+        AlertDialog(
+            onDismissRequest = { showBackupInfo = false },
+            title = { Text("Google backup") },
+            text = {
+                Text(
+                    "When backup is on for this phone, Android saves your visions, events, notes " +
+                        "and photos to your Google account and restores them when you reinstall. " +
+                        "To check it, open Settings and search for Backup.\n\n" +
+                        "Google keeps at most 25 MB per app. Above that, nothing new is backed up."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showBackupInfo = false
+                    context.startActivity(Intent(Settings.ACTION_SETTINGS))
+                }) { Text("Open settings") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBackupInfo = false }) { Text("Close") }
+            }
+        )
+    }
 
     if (confirmDelete) {
         AlertDialog(
@@ -128,8 +157,8 @@ fun SettingsScreen(
             SettingsItem(
                 icon = Icons.Default.CloudUpload,
                 title = "Backup & Restore",
-                description = "Manage your data backups",
-                onClick = { /* Navigate to backup */ }
+                description = "Back up to your Google account",
+                onClick = { showBackupInfo = true }
             )
         }
         
