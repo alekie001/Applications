@@ -7,7 +7,7 @@
 - 0 items, 1 item, 50 items: pattern stays complete and the last row is reachable.
 - Short/landscape screens: a diamond never exceeds the viewport.
 - Background image that cannot be read: falls back to a gradient.
-- Long titles: one line with ellipsis.
+- Long titles: at most two lines with ellipsis, inside their own diamond.
 
 ## Task 1: Layout maths (`presentation/ui/vision/CollageMath.kt`, TDD)
 - `collageSlots(itemCount: Int, narrow: Int, minRows: Int = 5): List<Slot>`; `Slot(row: Int, column: Float)`, column in diamond widths from the centre. Rows alternate narrow, narrow+1; only whole rows; at least one empty slot.
