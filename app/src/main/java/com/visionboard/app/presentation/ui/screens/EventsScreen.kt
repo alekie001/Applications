@@ -1,10 +1,9 @@
 package com.visionboard.app.presentation.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
@@ -19,11 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.visionboard.app.presentation.ui.components.AddEventDialog
 import com.visionboard.app.presentation.ui.components.CalendarDayChip
-import com.visionboard.app.presentation.ui.components.EventCard
-import com.visionboard.app.presentation.ui.components.SectionLabel
+import com.visionboard.app.models.Event
+import com.visionboard.app.presentation.ui.events.EventStairs
+import com.visionboard.app.presentation.ui.events.StairBackground
+import com.visionboard.app.presentation.ui.events.StairGrey
+import com.visionboard.app.presentation.ui.events.StairInk
+import com.visionboard.app.presentation.ui.events.timesFrom
 import com.visionboard.app.presentation.ui.theme.Gold
-import com.visionboard.app.presentation.ui.theme.TextMuted
-import com.visionboard.app.presentation.ui.theme.TextPrimary
 import com.visionboard.app.presentation.viewmodel.EventsViewModel
 import java.util.*
 
@@ -31,110 +32,50 @@ import java.util.*
 fun EventsScreen(viewModel: EventsViewModel) {
     val events by viewModel.allEvents.observeAsState(emptyList())
     var showAddDialog by remember { mutableStateOf(false) }
+    var openEventId by remember { mutableStateOf<Int?>(null) }
 
-    // Which of the 6 visible calendar-strip days is selected (index 2 = "today", matches mockup default)
+    // Which of the 6 visible calendar-strip days is selected (index 2 = today)
     var selectedDayOffset by remember { mutableStateOf(2) }
 
-    val calendar = Calendar.getInstance()
-    val monthFormat = java.text.SimpleDateFormat("MMMM yyyy", Locale.getDefault())
-    val monthYear = monthFormat.format(calendar.time)
-
-    // Compute the actual date for the selected chip and filter events to that day
-    val selectedDateCal = Calendar.getInstance().apply {
-        add(Calendar.DAY_OF_MONTH, selectedDayOffset - 2)
-    }
-    val dayBounds = remember(selectedDayOffset) {
-        val start = (selectedDateCal.clone() as Calendar).apply {
+    val monthYear = java.text.SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(Date())
+    val dayStart = remember(selectedDayOffset) {
+        Calendar.getInstance().apply {
+            add(Calendar.DAY_OF_MONTH, selectedDayOffset - 2)
             set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
         }.timeInMillis
-        val end = start + 24 * 60 * 60 * 1000
-        start to end
     }
-    val filteredEvents = events.filter { it.eventTime in dayBounds.first until dayBounds.second }
+    val shown = timesFrom(events, dayStart) { it.eventTime }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(bottom = 60.dp)
-        ) {
-            // Header
-            item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 8.dp)
-                ) {
-                    Text(
-                        text = "My Events",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = TextPrimary
-                    )
-                    Text(
-                        text = monthYear,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = TextMuted,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                }
+    Box(modifier = Modifier.fillMaxSize().background(StairBackground)) {
+        Column(modifier = Modifier.fillMaxSize().padding(bottom = 60.dp)) {
+            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                Text("My Events", style = MaterialTheme.typography.headlineSmall, color = StairInk)
+                Text("$monthYear · from the chosen day", style = MaterialTheme.typography.labelSmall, color = StairGrey)
             }
 
-            // Calendar Strip
-            item {
-                LazyRow(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    items(6) { dayOffset ->
-                        val date = Calendar.getInstance().apply {
-                            add(Calendar.DAY_OF_MONTH, dayOffset - 2)
-                        }
-                        val dayFormat = java.text.SimpleDateFormat("EEE", Locale.getDefault())
-                        val dateFormat = java.text.SimpleDateFormat("dd", Locale.getDefault())
-
-                        Box(
-                            modifier = Modifier.clickable { selectedDayOffset = dayOffset }
-                        ) {
-                            CalendarDayChip(
-                                day = dayFormat.format(date.time),
-                                date = dateFormat.format(date.time),
-                                isSelected = dayOffset == selectedDayOffset
-                            )
-                        }
+            LazyRow(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                items(6) { dayOffset ->
+                    val date = Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, dayOffset - 2) }
+                    Box(modifier = Modifier.clickable { selectedDayOffset = dayOffset }) {
+                        CalendarDayChip(
+                            day = java.text.SimpleDateFormat("EEE", Locale.getDefault()).format(date.time),
+                            date = java.text.SimpleDateFormat("dd", Locale.getDefault()).format(date.time),
+                            isSelected = dayOffset == selectedDayOffset
+                        )
                     }
                 }
             }
 
-            // Events List
-            item {
-                SectionLabel("Scheduled")
-            }
-
-            if (filteredEvents.isEmpty()) {
-                item {
-                    Text(
-                        text = "No events for this day. Tap + to add one!",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextMuted,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)
-                    )
-                }
-            }
-
-            items(filteredEvents) { event ->
-                EventCard(
-                    event = event,
-                    onToggle = { viewModel.markEventAsCompleted(event) },
-                    onDelete = { viewModel.deleteEvent(event) }
-                )
-            }
-
-            item {
-                Spacer(modifier = Modifier.height(16.dp))
-            }
+            EventStairs(
+                events = shown,
+                onEventClick = { openEventId = it.id },
+                onAddClick = { showAddDialog = true }
+            )
         }
 
-        // FAB
         FloatingActionButton(
             onClick = { showAddDialog = true },
             modifier = Modifier
@@ -147,6 +88,21 @@ fun EventsScreen(viewModel: EventsViewModel) {
         }
     }
 
+    events.firstOrNull { it.id == openEventId }?.let { event ->
+        EventActions(
+            event = event,
+            onDone = {
+                viewModel.markEventAsCompleted(event)
+                openEventId = null
+            },
+            onDelete = {
+                viewModel.deleteEvent(event)
+                openEventId = null
+            },
+            onDismiss = { openEventId = null }
+        )
+    }
+
     if (showAddDialog) {
         AddEventDialog(
             onDismiss = { showAddDialog = false },
@@ -156,4 +112,19 @@ fun EventsScreen(viewModel: EventsViewModel) {
             }
         )
     }
+}
+
+@Composable
+private fun EventActions(event: Event, onDone: () -> Unit, onDelete: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(event.title) },
+        text = { Text(event.description.orEmpty().ifBlank { "No description" }) },
+        confirmButton = {
+            if (!event.isCompleted) TextButton(onClick = onDone) { Text("Mark done") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDelete) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+        }
+    )
 }
