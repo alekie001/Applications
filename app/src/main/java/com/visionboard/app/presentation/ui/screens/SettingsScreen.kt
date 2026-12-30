@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.CloudUpload
@@ -24,8 +25,30 @@ import com.visionboard.app.presentation.ui.theme.*
 import com.visionboard.app.presentation.viewmodel.AuthViewModel
 
 @Composable
-fun SettingsScreen(authViewModel: AuthViewModel) {
+fun SettingsScreen(
+    authViewModel: AuthViewModel,
+    onSignInClick: () -> Unit = {}
+) {
     val isSignedIn by authViewModel.isSignedIn.observeAsState(false)
+    val authState by authViewModel.authState.observeAsState()
+    var confirmDelete by remember { mutableStateOf(false) }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Delete account?") },
+            text = { Text("This permanently deletes your account and its cloud data. Items saved on this device stay.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    authViewModel.deleteAccount()
+                }) { Text("Delete", color = Color(0xFFFF6B6B)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) { Text("Cancel") }
+            }
+        )
+    }
     
     LazyColumn(
         modifier = Modifier
@@ -63,8 +86,8 @@ fun SettingsScreen(authViewModel: AuthViewModel) {
                 SettingsItem(
                     icon = Icons.Default.Person,
                     title = "Sign In",
-                    description = "Create or sign in to your account",
-                    onClick = { /* Navigate to auth */ }
+                    description = "You're using VisionBoard+ as a guest — sign in to back up and sync your data",
+                    onClick = onSignInClick
                 )
             }
         } else {
@@ -154,12 +177,23 @@ fun SettingsScreen(authViewModel: AuthViewModel) {
                 SettingsItem(
                     title = "Delete Account",
                     description = "Permanently delete your account",
-                    onClick = { authViewModel.deleteAccount() },
+                    onClick = { confirmDelete = true },
                     isDanger = true
                 )
             }
         }
         
+        authState?.errorMessage?.let { message ->
+            item {
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color(0xFFFF6B6B),
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                )
+            }
+        }
+
         item {
             Spacer(modifier = Modifier.height(16.dp))
         }
@@ -179,8 +213,8 @@ fun SettingsItem(
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp)
-            .background(CardBackground)
-            .border(0.5.dp, Gold.copy(alpha = 0.2f), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+            .background(CardBackground, RoundedCornerShape(12.dp))
+            .border(0.5.dp, Gold.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
             .padding(14.dp)
     ) {
         Row(
@@ -226,5 +260,3 @@ fun SettingsItem(
         }
     }
 }
-
-

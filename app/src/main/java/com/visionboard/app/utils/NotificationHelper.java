@@ -1,6 +1,5 @@
 package com.visionboard.app.utils;
 
-import android.app.AlarmManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
@@ -12,7 +11,6 @@ import androidx.core.app.NotificationCompat;
 
 import com.visionboard.app.MainActivity;
 import com.visionboard.app.R;
-import com.visionboard.app.notifications.EventReminderReceiver;
 
 public class NotificationHelper {
     
@@ -109,27 +107,5 @@ public class NotificationHelper {
         NotificationManager notificationManager = 
             context.getSystemService(NotificationManager.class);
         notificationManager.notify((int) System.currentTimeMillis(), builder.build());
-    }
-    
-    public static void scheduleExactEventReminder(Context context, long triggerAtMillis, String eventTitle) {
-        Intent intent = new Intent(context, EventReminderReceiver.class);
-        intent.putExtra("event_title", eventTitle);
-        
-        int requestCode = (int) (triggerAtMillis / 1000);
-        PendingIntent pendingIntent = PendingIntent.getBroadcast(
-            context, requestCode, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
-        
-        AlarmManager alarmManager = context.getSystemService(AlarmManager.class);
-        try {
-            alarmManager.setExactAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                triggerAtMillis,
-                pendingIntent
-            );
-        } catch (SecurityException e) {
-            e.printStackTrace();
-        }
     }
 }

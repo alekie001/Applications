@@ -22,7 +22,11 @@ import com.visionboard.app.presentation.ui.theme.DeepDark
 import com.visionboard.app.presentation.viewmodel.AuthViewModel
 
 @Composable
-fun LoginScreen(viewModel: AuthViewModel, onSignUpClick: () -> Unit = {}) {
+fun LoginScreen(
+    viewModel: AuthViewModel,
+    onSignUpClick: () -> Unit = {},
+    onGuestClick: () -> Unit = {}
+) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     
@@ -32,7 +36,8 @@ fun LoginScreen(viewModel: AuthViewModel, onSignUpClick: () -> Unit = {}) {
     
     LaunchedEffect(authState) {
         if (authState?.isAuthenticated == true) {
-            // Navigate to home
+            // Navigate to home (actual navigation handled by VisionBoardApp/NavGraph
+            // observing AuthViewModel.isSignedIn)
         }
     }
     
@@ -129,9 +134,19 @@ fun LoginScreen(viewModel: AuthViewModel, onSignUpClick: () -> Unit = {}) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("Don't have an account? ", color = TextMuted)
-                TextButton(onClick = onSignUpClick) {
+                TextButton(onClick = onSignUpClick, enabled = !isLoading) {
                     Text("Sign Up", color = Gold)
                 }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Guest / local-only entry point — no Firebase project required.
+            TextButton(
+                onClick = onGuestClick,
+                enabled = !isLoading
+            ) {
+                Text("Continue without an account", color = TextMuted)
             }
         }
     }
@@ -150,7 +165,8 @@ fun SignUpScreen(viewModel: AuthViewModel, onSignInClick: () -> Unit = {}) {
     
     LaunchedEffect(authState) {
         if (authState?.isAuthenticated == true) {
-            // Navigate to home
+            // Navigate to home (actual navigation handled by VisionBoardApp/NavGraph
+            // observing AuthViewModel.isSignedIn)
         }
     }
     
@@ -261,7 +277,7 @@ fun SignUpScreen(viewModel: AuthViewModel, onSignInClick: () -> Unit = {}) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("Already have an account? ", color = TextMuted)
-                TextButton(onClick = onSignInClick) {
+                TextButton(onClick = onSignInClick, enabled = !isLoading) {
                     Text("Sign In", color = Gold)
                 }
             }

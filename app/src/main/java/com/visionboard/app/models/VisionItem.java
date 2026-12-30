@@ -1,6 +1,7 @@
 package com.visionboard.app.models;
 
 import androidx.room.Entity;
+import androidx.room.Ignore;
 import androidx.room.PrimaryKey;
 
 import java.io.Serializable;
@@ -17,6 +18,10 @@ public class VisionItem implements Serializable {
     public long createdAt;
     public long updatedAt;
     
+    public VisionItem() {
+    }
+
+    @Ignore
     public VisionItem(String title, String description, String imagePath) {
         this.title = title;
         this.description = description;

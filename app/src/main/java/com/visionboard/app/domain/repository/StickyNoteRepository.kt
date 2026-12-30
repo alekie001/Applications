@@ -27,7 +27,12 @@ class StickyNoteRepository @Inject constructor(
         stickyNoteDao.insert(stickyNote)
     }
     
+    suspend fun upsertStickyNote(stickyNote: StickyNote) = withContext(Dispatchers.IO) {
+        stickyNoteDao.upsert(stickyNote)
+    }
+    
     suspend fun updateStickyNote(stickyNote: StickyNote) = withContext(Dispatchers.IO) {
+        stickyNote.updatedAt = System.currentTimeMillis()
         stickyNoteDao.update(stickyNote)
     }
     

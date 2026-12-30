@@ -27,7 +27,12 @@ class VisionRepository @Inject constructor(
         visionItemDao.insert(visionItem)
     }
     
+    suspend fun upsertVisionItem(visionItem: VisionItem) = withContext(Dispatchers.IO) {
+        visionItemDao.upsert(visionItem)
+    }
+    
     suspend fun updateVisionItem(visionItem: VisionItem) = withContext(Dispatchers.IO) {
+        visionItem.updatedAt = System.currentTimeMillis()
         visionItemDao.update(visionItem)
     }
     

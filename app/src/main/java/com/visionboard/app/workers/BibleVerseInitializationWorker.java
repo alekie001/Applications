@@ -6,7 +6,7 @@ import androidx.work.Worker;
 import androidx.work.WorkerParameters;
 
 import com.visionboard.app.models.BibleVerse;
-import com.visionboard.app.repository.BibleVerseRepository;
+import com.visionboard.app.database.AppDatabase;
 import com.visionboard.app.utils.BibleVerseLoader;
 
 import java.util.List;
@@ -28,10 +28,8 @@ public class BibleVerseInitializationWorker extends Worker {
             );
             
             if (verses != null && !verses.isEmpty()) {
-                BibleVerseRepository repository = new BibleVerseRepository(
-                    (android.app.Application) getApplicationContext()
-                );
-                repository.insertAll(verses);
+                // Already on a background thread, so insert before reporting success.
+                AppDatabase.getInstance(getApplicationContext()).bibleVerseDao().insertAll(verses);
                 return Result.success();
             } else {
                 return Result.retry();

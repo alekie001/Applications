@@ -37,7 +37,7 @@ class FirestoreSyncService @Inject constructor(
                 // Sync visions
                 try {
                     val visions = visionRepository.getAllVisionItemsSync()
-                    firestoreService.saveVisions(userId, visions)
+                    firestoreService.saveVisions(userId, visions).getOrThrow()
                     itemsSynced += visions.size
                 } catch (e: Exception) {
                     errors.add("Vision sync failed: ${e.message}")
@@ -46,7 +46,7 @@ class FirestoreSyncService @Inject constructor(
                 // Sync events
                 try {
                     val events = eventRepository.getAllEventsSync()
-                    firestoreService.saveEvents(userId, events)
+                    firestoreService.saveEvents(userId, events).getOrThrow()
                     itemsSynced += events.size
                 } catch (e: Exception) {
                     errors.add("Event sync failed: ${e.message}")
@@ -55,7 +55,7 @@ class FirestoreSyncService @Inject constructor(
                 // Sync notes
                 try {
                     val notes = noteRepository.getAllNotesSync()
-                    firestoreService.saveNotes(userId, notes)
+                    firestoreService.saveNotes(userId, notes).getOrThrow()
                     itemsSynced += notes.size
                 } catch (e: Exception) {
                     errors.add("Note sync failed: ${e.message}")
@@ -86,7 +86,7 @@ class FirestoreSyncService @Inject constructor(
         return withContext(Dispatchers.IO) {
             try {
                 val visions = visionRepository.getAllVisionItemsSync()
-                firestoreService.saveVisions(userId, visions)
+                firestoreService.saveVisions(userId, visions).getOrThrow()
                 Result.success(Unit)
             } catch (e: Exception) {
                 Result.failure(e)
@@ -98,7 +98,7 @@ class FirestoreSyncService @Inject constructor(
         return withContext(Dispatchers.IO) {
             try {
                 val events = eventRepository.getAllEventsSync()
-                firestoreService.saveEvents(userId, events)
+                firestoreService.saveEvents(userId, events).getOrThrow()
                 Result.success(Unit)
             } catch (e: Exception) {
                 Result.failure(e)
@@ -110,7 +110,7 @@ class FirestoreSyncService @Inject constructor(
         return withContext(Dispatchers.IO) {
             try {
                 val notes = noteRepository.getAllNotesSync()
-                firestoreService.saveNotes(userId, notes)
+                firestoreService.saveNotes(userId, notes).getOrThrow()
                 Result.success(Unit)
             } catch (e: Exception) {
                 Result.failure(e)
@@ -123,29 +123,12 @@ class FirestoreSyncService @Inject constructor(
             try {
                 _syncStatus.postValue(SyncStatus(isSyncing = true))
                 
-                // Pull visions
-                firestoreService.getVisions(userId).fold(
-                    onSuccess = { visions ->
-                        visions.forEach { visionRepository.insertVisionItem(it) }
-                    },
-                    onFailure = { /* Log error but continue */ }
-                )
-                
-                // Pull events
-                firestoreService.getEvents(userId).fold(
-                    onSuccess = { events ->
-                        events.forEach { eventRepository.insertEvent(it) }
-                    },
-                    onFailure = { /* Log error but continue */ }
-                )
-                
-                // Pull notes
-                firestoreService.getNotes(userId).fold(
-                    onSuccess = { notes ->
-                        notes.forEach { noteRepository.insertStickyNote(it) }
-                    },
-                    onFailure = { /* Log error but continue */ }
-                )
+                firestoreService.getVisions(userId).getOrThrow()
+                    .forEach { visionRepository.upsertVisionItem(it) }
+                firestoreService.getEvents(userId).getOrThrow()
+                    .forEach { eventRepository.upsertEvent(it) }
+                firestoreService.getNotes(userId).getOrThrow()
+                    .forEach { noteRepository.upsertStickyNote(it) }
                 
                 _syncStatus.postValue(SyncStatus(
                     isSyncing = false,

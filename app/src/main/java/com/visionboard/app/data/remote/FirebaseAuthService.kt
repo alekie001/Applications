@@ -3,6 +3,7 @@ package com.visionboard.app.data.remote
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
+import com.visionboard.app.domain.account.AccountDeletion
 import com.visionboard.app.models.User
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
@@ -55,6 +56,18 @@ class FirebaseAuthService @Inject constructor() {
         Result.failure(e)
     }
     
+    fun requiresRecentLogin(): Boolean {
+        val lastSignIn = firebaseAuth.currentUser?.metadata?.lastSignInTimestamp ?: return true
+        return !AccountDeletion.isLoginRecent(lastSignIn, System.currentTimeMillis())
+    }
+
+    suspend fun deleteCurrentUser(): Result<Unit> = try {
+        firebaseAuth.currentUser!!.delete().await()
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
     fun isUserSignedIn(): Boolean = firebaseAuth.currentUser != null
     
     fun getCurrentUserAsModel(): User? {

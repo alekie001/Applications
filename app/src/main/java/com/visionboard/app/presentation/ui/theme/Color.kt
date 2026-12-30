@@ -10,7 +10,7 @@ val GoldPale = Color(0xFFFBF4E3)
 // Background Colors
 val DeepDark = Color(0xFF1A1A2E)
 val DeepDark2 = Color(0xFF16213E)
-val Surface = Color(0xFF0F3460)
+val SurfaceBlue = Color(0xFF0F3460)
 
 // Text Colors
 val TextPrimary = Color(0xFFF0ECE3)
