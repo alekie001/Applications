@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.CloudUpload
@@ -212,8 +213,8 @@ fun SettingsItem(
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp)
-            .background(CardBackground)
-            .border(0.5.dp, Gold.copy(alpha = 0.2f), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+            .background(CardBackground, RoundedCornerShape(12.dp))
+            .border(0.5.dp, Gold.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
             .padding(14.dp)
     ) {
         Row(

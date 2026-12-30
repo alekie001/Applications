@@ -2,7 +2,8 @@ package com.visionboard.app.presentation.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,17 +21,16 @@ import com.visionboard.app.presentation.ui.theme.TextPrimary
 @Composable
 fun VisionBoardCard(
     modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
+    content: @Composable ColumnScope.() -> Unit
 ) {
-    Box(
+    Column(
         modifier = modifier
             .clip(MaterialTheme.shapes.medium)
             .border(0.5.dp, Gold.copy(alpha = 0.3f), MaterialTheme.shapes.medium)
             .background(CardBackground)
-            .padding(14.dp)
-    ) {
-        content()
-    }
+            .padding(14.dp),
+        content = content
+    )
 }
 
 @Composable
