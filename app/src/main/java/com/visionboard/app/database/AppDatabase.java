@@ -16,8 +16,10 @@ import com.visionboard.app.models.User;
 import com.visionboard.app.models.VisionItem;
 
 @Database(entities = { VisionItem.class, Event.class, StickyNote.class, BibleVerse.class,
-        User.class }, version = 2, exportSchema = false)
+        User.class }, version = AppDatabase.VERSION)
 public abstract class AppDatabase extends RoomDatabase {
+
+    static final int VERSION = 2;
 
     private static AppDatabase instance;
 
@@ -32,8 +34,6 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract UserDao userDao();
 
     // Migration 1 -> 2: adds the `users` table and `events.updatedAt` column.
-    // Kept as a real migration (instead of relying solely on destructive fallback)
-    // so existing local data survives the Phase 2 upgrade.
     static final Migration MIGRATION_1_2 = new Migration(1, 2) {
         @Override
         public void migrate(@NonNull SupportSQLiteDatabase database) {
@@ -47,14 +47,17 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    // Add one entry for every version bump. There is deliberately no destructive
+    // fallback: a missing migration must fail loudly, never erase the user's data.
+    static final Migration[] MIGRATIONS = { MIGRATION_1_2 };
+
     public static synchronized AppDatabase getInstance(Context context) {
         if (instance == null) {
             instance = Room.databaseBuilder(
                     context.getApplicationContext(),
                     AppDatabase.class,
                     "visionboard_database")
-                    .addMigrations(MIGRATION_1_2)
-                    .fallbackToDestructiveMigration() // safety net for dev builds / skipped versions
+                    .addMigrations(MIGRATIONS)
                     .build();
         }
         return instance;
