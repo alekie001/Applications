@@ -9,11 +9,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -24,6 +25,7 @@ import com.visionboard.app.presentation.ui.theme.VisionBoardTheme
 import com.visionboard.app.presentation.ui.theme.DeepDark
 import com.visionboard.app.presentation.ui.theme.Gold
 import com.visionboard.app.presentation.viewmodel.AuthViewModel
+import com.visionboard.app.utils.PreferenceManager
 
 @Composable
 fun VisionBoardApp() {
@@ -34,8 +36,14 @@ fun VisionBoardApp() {
         // Only the initial auth check replaces the screen; sign-in progress stays on the form.
         val isLoading = authState == null
 
-        // Lets a person use the app locally without an account.
-        var guestMode by rememberSaveable { mutableStateOf(false) }
+        // Lets a person use the app locally without an account. Saved, so they are asked only once.
+        val context = LocalContext.current
+        val preferences = remember { PreferenceManager(context) }
+        var guestMode by remember { mutableStateOf(preferences.isGuestMode) }
+        fun changeGuestMode(enabled: Boolean) {
+            guestMode = enabled
+            preferences.isGuestMode = enabled
+        }
         val showMainApp = isSignedIn || guestMode
 
         // A fresh controller per graph, so one never restores the other's back stack.
@@ -44,7 +52,7 @@ fun VisionBoardApp() {
         val currentRoute = backStackEntry?.destination?.route ?: Screen.Home.route
         
         LaunchedEffect(isSignedIn) {
-            if (isSignedIn) guestMode = false
+            if (isSignedIn) changeGuestMode(false)
         }
 
         if (isLoading) {
@@ -63,7 +71,7 @@ fun VisionBoardApp() {
                     navController = navController,
                     authViewModel = authViewModel,
                     startDestination = Screen.Home.route,
-                    onSignOutOfGuestMode = { guestMode = false }
+                    onSignOutOfGuestMode = { changeGuestMode(false) }
                 )
                 
                 BottomNavigation(
@@ -85,7 +93,7 @@ fun VisionBoardApp() {
                 navController = navController,
                 authViewModel = authViewModel,
                 startDestination = Screen.Login.route,
-                onContinueAsGuest = { guestMode = true }
+                onContinueAsGuest = { changeGuestMode(true) }
             )
         }
     }

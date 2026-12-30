@@ -10,6 +10,7 @@ public class PreferenceManager {
     private static final String KEY_LAST_BIBLE_VERSE_DATE = "last_bible_verse_date";
     private static final String KEY_LAST_MOTIVATION_DATE = "last_motivation_date";
     private static final String KEY_FIRST_LAUNCH = "first_launch";
+    private static final String KEY_GUEST_MODE = "guest_mode";
     
     private final SharedPreferences sharedPreferences;
     
@@ -44,6 +45,15 @@ public class PreferenceManager {
         return sharedPreferences.getString(KEY_LAST_MOTIVATION_DATE, "");
     }
     
+    // Using the app without an account
+    public void setGuestMode(boolean enabled) {
+        sharedPreferences.edit().putBoolean(KEY_GUEST_MODE, enabled).apply();
+    }
+
+    public boolean isGuestMode() {
+        return sharedPreferences.getBoolean(KEY_GUEST_MODE, false);
+    }
+
     // First Launch
     public void setFirstLaunch(boolean isFirstLaunch) {
         sharedPreferences.edit().putBoolean(KEY_FIRST_LAUNCH, isFirstLaunch).apply();
