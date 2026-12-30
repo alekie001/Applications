@@ -23,20 +23,51 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.visionboard.app.presentation.ui.components.SectionLabel
 import com.visionboard.app.presentation.ui.theme.*
 import com.visionboard.app.presentation.viewmodel.AuthViewModel
+import com.visionboard.app.presentation.viewmodel.SettingsViewModel
 
 @Composable
 fun SettingsScreen(
     authViewModel: AuthViewModel,
-    onSignInClick: () -> Unit = {}
+    onSignInClick: () -> Unit = {},
+    viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val isSignedIn by authViewModel.isSignedIn.observeAsState(false)
     val authState by authViewModel.authState.observeAsState()
     var confirmDelete by remember { mutableStateOf(false) }
     var showBackupInfo by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val user by viewModel.user.observeAsState()
+    val message by viewModel.message.observeAsState()
+    var showProfile by remember { mutableStateOf(false) }
+    var showAbout by remember { mutableStateOf(false) }
+    val version = remember {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+    }
+
+    if (showProfile) {
+        ProfileDialog(
+            currentName = user?.name.orEmpty(),
+            email = user?.email.orEmpty(),
+            onSave = {
+                showProfile = false
+                viewModel.saveName(it)
+            },
+            onDismiss = { showProfile = false }
+        )
+    }
+
+    if (showAbout) {
+        AlertDialog(
+            onDismissRequest = { showAbout = false },
+            title = { Text("VisionBoard+") },
+            text = { Text("Version $version\n\nKeep your visions, events and notes in one place.") },
+            confirmButton = { TextButton(onClick = { showAbout = false }) { Text("Close") } }
+        )
+    }
 
     if (showBackupInfo) {
         AlertDialog(
@@ -124,8 +155,8 @@ fun SettingsScreen(
                 SettingsItem(
                     icon = Icons.Default.Person,
                     title = "Profile",
-                    description = "View and edit your profile",
-                    onClick = { /* Navigate to profile */ }
+                    description = "Change the name the app greets you with",
+                    onClick = { showProfile = true }
                 )
             }
             
@@ -134,20 +165,31 @@ fun SettingsScreen(
                     icon = Icons.Default.CloudUpload,
                     title = "Sync Data",
                     description = "Sync your data to the cloud",
-                    onClick = { /* Trigger cloud sync */ }
+                    onClick = { viewModel.syncNow() }
                 )
             }
             
             item {
                 SettingsItem(
                     icon = Icons.Default.Lock,
-                    title = "Security",
-                    description = "Change password & security settings",
-                    onClick = { /* Navigate to security */ }
+                    title = "Change password",
+                    description = "Get a password reset email",
+                    onClick = { viewModel.sendPasswordReset() }
                 )
             }
         }
         
+        message?.takeIf { isSignedIn }?.let { text ->
+            item {
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextPrimary,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                )
+            }
+        }
+
         // App Section
         item {
             SectionLabel("App")
@@ -165,24 +207,8 @@ fun SettingsScreen(
         item {
             SettingsItem(
                 title = "About VisionBoard+",
-                description = "Version 2.0 · Build 001",
-                onClick = { /* Show about dialog */ }
-            )
-        }
-        
-        item {
-            SettingsItem(
-                title = "Privacy Policy",
-                description = "Read our privacy terms",
-                onClick = { /* Open web page */ }
-            )
-        }
-        
-        item {
-            SettingsItem(
-                title = "Terms of Service",
-                description = "Read our terms",
-                onClick = { /* Open web page */ }
+                description = "Version $version",
+                onClick = { showAbout = true }
             )
         }
         
@@ -227,6 +253,35 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.height(16.dp))
         }
     }
+}
+
+@Composable
+private fun ProfileDialog(
+    currentName: String,
+    email: String,
+    onSave: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var name by remember(currentName) { mutableStateOf(currentName) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Profile") },
+        text = {
+            Column {
+                Text(email, color = TextMuted)
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Name") },
+                    singleLine = true
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = name.isNotBlank(), onClick = { onSave(name) }) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
 }
 
 @Composable

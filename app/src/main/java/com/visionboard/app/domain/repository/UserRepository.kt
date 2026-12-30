@@ -114,6 +114,26 @@ class UserRepository @Inject constructor(
         }
     }
     
+    /** Saves the name on the account first, so the next sign-in returns it too. */
+    suspend fun updateName(name: String): Result<Unit> {
+        val result = firebaseAuthService.updateName(name)
+        if (result.isSuccess) {
+            val account = firebaseAuthService.getCurrentUserAsModel() ?: return result
+            saveUserLocally(account.copy(name = name))
+            syncUserToCloud(account.copy(name = name))
+        }
+        return result
+    }
+
+    suspend fun sendPasswordReset(): Result<String> {
+        val email = firebaseAuthService.currentUser?.email
+            ?: return Result.failure(Exception("This account has no email address"))
+        return firebaseAuthService.resetPassword(email).map { email }
+    }
+
+    val currentUserId: String?
+        get() = firebaseAuthService.currentUserId
+
     fun isUserSignedIn(): Boolean = firebaseAuthService.isUserSignedIn()
     
     suspend fun deleteAccount(): Result<Unit> {

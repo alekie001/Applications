@@ -18,6 +18,8 @@ import com.visionboard.app.presentation.ui.components.*
 import com.visionboard.app.presentation.ui.theme.Gold
 import com.visionboard.app.presentation.ui.theme.TextMuted
 import com.visionboard.app.presentation.ui.theme.TextPrimary
+import com.visionboard.app.presentation.util.greeting
+import com.visionboard.app.presentation.util.initials
 import com.visionboard.app.presentation.viewmodel.HomeViewModel
 import java.util.*
 
@@ -25,6 +27,8 @@ import java.util.*
 fun HomeScreen(viewModel: HomeViewModel) {
     val visions by viewModel.visionItems.observeAsState(emptyList())
     val bibleVerse by viewModel.randomBibleVerse.observeAsState()
+    val user by viewModel.user.observeAsState()
+    val name = user?.name.orEmpty()
     
     val calendar = Calendar.getInstance()
     val dateFormat = java.text.SimpleDateFormat("EEEE, dd MMMM yyyy", Locale.getDefault())
@@ -48,9 +52,9 @@ fun HomeScreen(viewModel: HomeViewModel) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Good morning, Grace ✨",
+                            text = "${greeting(calendar.get(Calendar.HOUR_OF_DAY), name)} ✨",
                             style = MaterialTheme.typography.titleLarge,
                             color = TextPrimary
                         )
@@ -61,16 +65,15 @@ fun HomeScreen(viewModel: HomeViewModel) {
                             modifier = Modifier.padding(top = 4.dp)
                         )
                     }
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .background(
-                                Gold,
-                                shape = CircleShape
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("GN", color = MaterialTheme.colorScheme.background)
+                    if (name.isNotBlank()) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .background(Gold, shape = CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(initials(name), color = MaterialTheme.colorScheme.background)
+                        }
                     }
                 }
             }
