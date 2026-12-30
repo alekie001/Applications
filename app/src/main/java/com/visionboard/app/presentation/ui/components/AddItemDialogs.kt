@@ -36,7 +36,7 @@ import java.util.Locale
 private suspend fun saveImage(context: Context, uri: Uri): String? = withContext(Dispatchers.IO) {
     runCatching {
         context.contentResolver.openInputStream(uri)!!.use { input ->
-            Uri.fromFile(ImageStore.copyInto(input, File(context.filesDir, "vision_images"))).toString()
+            Uri.fromFile(ImageStore.copyPhoto(input, File(context.filesDir, "vision_images"))).toString()
         }
     }.getOrNull()
 }

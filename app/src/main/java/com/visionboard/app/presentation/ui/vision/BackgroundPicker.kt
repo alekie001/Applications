@@ -187,7 +187,7 @@ private fun LabeledSlider(label: String, value: Float, range: ClosedFloatingPoin
 private suspend fun saveBackgroundImage(context: Context, uri: Uri): String? = withContext(Dispatchers.IO) {
     runCatching {
         val dir = File(context.filesDir, "board_background")
-        val file = context.contentResolver.openInputStream(uri)!!.use { ImageStore.copyInto(it, dir) }
+        val file = context.contentResolver.openInputStream(uri)!!.use { ImageStore.copyPhoto(it, dir) }
         dir.listFiles()?.filter { it != file }?.forEach { it.delete() }
         Uri.fromFile(file).toString()
     }.getOrNull()
