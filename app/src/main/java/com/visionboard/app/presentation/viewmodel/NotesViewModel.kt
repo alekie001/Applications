@@ -14,30 +14,24 @@ class NotesViewModel @Inject constructor(
     private val stickyNoteRepository: StickyNoteRepository
 ) : ViewModel() {
     
-    val allNotes: LiveData<List<StickyNote>> = stickyNoteRepository.getAllStickyNotes()
+    val allNotes: LiveData<List<StickyNote>> = stickyNoteRepository.all
     
     fun addNote(content: String, color: String) {
         viewModelScope.launch {
             val note = StickyNote(content, color)
-            stickyNoteRepository.insertStickyNote(note)
+            stickyNoteRepository.add(note)
         }
     }
     
     fun updateNote(stickyNote: StickyNote) {
         viewModelScope.launch {
-            stickyNoteRepository.updateStickyNote(stickyNote)
+            stickyNoteRepository.update(stickyNote)
         }
     }
     
     fun deleteNote(stickyNote: StickyNote) {
         viewModelScope.launch {
-            stickyNoteRepository.deleteStickyNote(stickyNote)
-        }
-    }
-    
-    fun deleteNoteById(id: Int) {
-        viewModelScope.launch {
-            stickyNoteRepository.deleteStickyNoteById(id)
+            stickyNoteRepository.delete(stickyNote)
         }
     }
 }

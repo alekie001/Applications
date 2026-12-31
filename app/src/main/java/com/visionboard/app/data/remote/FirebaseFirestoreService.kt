@@ -1,152 +1,78 @@
 package com.visionboard.app.data.remote
 
+import com.google.android.gms.tasks.Task
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
-import com.visionboard.app.models.UserFirestoreDTO
+import com.google.firebase.firestore.Source
+import com.google.firebase.firestore.WriteBatch
+import com.visionboard.app.domain.sync.CloudItem
+import com.visionboard.app.models.DeletedItem
+import com.visionboard.app.models.SyncedItem
 import com.visionboard.app.models.User
-import com.visionboard.app.models.VisionItem
-import com.visionboard.app.models.Event
-import com.visionboard.app.models.StickyNote
+import com.visionboard.app.models.toFirestoreDTO
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** Everything is stored under users/{id}, which firestore.rules limits to that user. */
 @Singleton
 class FirebaseFirestoreService @Inject constructor() {
-    
+
     private val db = FirebaseFirestore.getInstance()
-    
-    // User operations
-    suspend fun saveUser(user: User): Result<Unit> = try {
-        val userDTO = UserFirestoreDTO(
-            id = user.id,
-            name = user.name,
-            email = user.email,
-            avatarUrl = user.avatarUrl,
-            bio = user.bio,
-            createdAt = user.createdAt,
-            updatedAt = user.updatedAt
-        )
-        db.collection("users")
-            .document(user.id)
-            .set(userDTO)
-            .await()
-        Result.success(Unit)
-    } catch (e: Exception) {
-        Result.failure(e)
-    }
-    
-    suspend fun getUser(userId: String): Result<User> = try {
-        val documentSnapshot = db.collection("users")
-            .document(userId)
-            .get()
-            .await()
-        
-        val userDTO = documentSnapshot.toObject(UserFirestoreDTO::class.java)
-        if (userDTO != null) {
-            Result.success(userDTO.toUser())
-        } else {
-            Result.failure(Exception("User not found"))
-        }
-    } catch (e: Exception) {
-        Result.failure(e)
-    }
-    
-    // Vision items sync
-    suspend fun saveVisions(userId: String, visions: List<VisionItem>): Result<Unit> = try {
-        for (vision in visions) {
-            db.collection("users")
-                .document(userId)
-                .collection("visions")
-                .document(vision.id.toString())
-                .set(vision)
-                .await()
-        }
-        Result.success(Unit)
-    } catch (e: Exception) {
-        Result.failure(e)
-    }
-    
-    suspend fun getVisions(userId: String): Result<List<VisionItem>> = try {
-        val snapshot = db.collection("users")
-            .document(userId)
-            .collection("visions")
-            .get()
-            .await()
-        
-        val visions = snapshot.documents.mapNotNull { it.toObject(VisionItem::class.java) }
-        Result.success(visions)
-    } catch (e: Exception) {
-        Result.failure(e)
-    }
-    
-    // Events sync
-    suspend fun saveEvents(userId: String, events: List<Event>): Result<Unit> = try {
-        for (event in events) {
-            db.collection("users")
-                .document(userId)
-                .collection("events")
-                .document(event.id.toString())
-                .set(event)
-                .await()
-        }
-        Result.success(Unit)
-    } catch (e: Exception) {
-        Result.failure(e)
-    }
-    
-    suspend fun getEvents(userId: String): Result<List<Event>> = try {
-        val snapshot = db.collection("users")
-            .document(userId)
-            .collection("events")
-            .get()
-            .await()
-        
-        val events = snapshot.documents.mapNotNull { it.toObject(Event::class.java) }
-        Result.success(events)
-    } catch (e: Exception) {
-        Result.failure(e)
-    }
-    
-    // Sticky notes sync
-    suspend fun saveNotes(userId: String, notes: List<StickyNote>): Result<Unit> = try {
-        for (note in notes) {
-            db.collection("users")
-                .document(userId)
-                .collection("notes")
-                .document(note.id.toString())
-                .set(note)
-                .await()
-        }
-        Result.success(Unit)
-    } catch (e: Exception) {
-        Result.failure(e)
-    }
-    
-    suspend fun getNotes(userId: String): Result<List<StickyNote>> = try {
-        val snapshot = db.collection("users")
-            .document(userId)
-            .collection("notes")
-            .get()
-            .await()
-        
-        val notes = snapshot.documents.mapNotNull { it.toObject(StickyNote::class.java) }
-        Result.success(notes)
-    } catch (e: Exception) {
-        Result.failure(e)
-    }
-    
-    // Delete operations
-    suspend fun deleteUser(userId: String): Result<Unit> = try {
-        val userDocument = db.collection("users").document(userId)
-        // Deleting a document leaves its subcollections behind, so remove them first.
-        for (collection in listOf("visions", "events", "notes")) {
-            for (item in userDocument.collection(collection).get().await().documents) {
-                item.reference.delete().await()
+
+    private fun userDocument(userId: String) = db.collection("users").document(userId)
+
+    suspend fun saveUser(user: User): Result<Unit> =
+        attempt { userDocument(user.id).set(user.toFirestoreDTO()).await() }
+
+    /** Always asks the server: a half-filled offline copy would look like missing items. */
+    suspend fun <T : SyncedItem> load(userId: String, collection: String, type: Class<T>): List<CloudItem<T>> =
+        userDocument(userId).collection(collection).get(Source.SERVER).await().documents.mapNotNull { document ->
+            val created = document.getLong("createdAt") ?: 0
+            val updated = document.getLong("updatedAt") ?: 0
+            if (document.getBoolean("deleted") == true) {
+                return@mapNotNull CloudItem<T>(document.id, created, updated, null)
             }
+            // One document that can't be read should not stop the rest.
+            val item = runCatching { document.toObject(type) }.getOrNull() ?: return@mapNotNull null
+            item.syncId = document.id // Early versions did not store it.
+            CloudItem(document.id, created, updated, item)
         }
-        userDocument.delete().await()
-        Result.success(Unit)
-    } catch (e: Exception) {
-        Result.failure(e)
+
+    suspend fun <T : SyncedItem> save(userId: String, collection: String, items: List<T>) =
+        inBatches(items) { batch, item ->
+            batch.set(userDocument(userId).collection(collection).document(item.syncId), item)
+        }
+
+    /** Leaves a marker with none of the content, so the user's other phones delete theirs too. */
+    suspend fun markDeleted(userId: String, collection: String, items: List<DeletedItem>) =
+        inBatches(items) { batch, item ->
+            batch.set(
+                userDocument(userId).collection(collection).document(item.syncId),
+                mapOf("deleted" to true, "createdAt" to item.createdAt, "updatedAt" to item.deletedAt)
+            )
+        }
+
+    suspend fun deleteUser(userId: String, collections: List<String>): Result<Unit> = attempt {
+        // Deleting a document leaves its subcollections behind, so remove them first.
+        for (collection in collections) {
+            val documents: List<DocumentReference> =
+                userDocument(userId).collection(collection).get(Source.SERVER).await().documents.map { it.reference }
+            inBatches(documents) { batch, document -> batch.delete(document) }
+        }
+        userDocument(userId).delete().await()
+    }
+
+    private suspend fun <I> inBatches(items: List<I>, write: (WriteBatch, I) -> Unit) {
+        for (group in items.chunked(BATCH_LIMIT)) {
+            val batch = db.batch()
+            group.forEach { write(batch, it) }
+            val done: Task<Void> = batch.commit()
+            done.await()
+        }
+    }
+
+    private companion object {
+        const val BATCH_LIMIT = 400 // Firestore allows 500.
     }
 }

@@ -3,14 +3,16 @@
     <style name="Theme.VisionBoard" parent="Theme.Material3.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
         <item name="android:statusBarColor">@color/window_background</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightStatusBar">@bool/dark_bar_icons</item>
         <item name="android:navigationBarColor">@color/window_background</item>
-        <item name="android:datePickerDialogTheme">@style/Theme.VisionBoard.Picker</item>
-        <item name="android:timePickerDialogTheme">@style/Theme.VisionBoard.Picker</item>
     </style>
 
-    <!-- Date and time pickers are platform dialogs and take their colours from here. -->
+    <!-- Date and time pickers are platform dialogs, so the app picks one of these to match its appearance. -->
     <style name="Theme.VisionBoard.Picker" parent="android:Theme.Material.Light.Dialog.Alert">
         <item name="android:colorAccent">@color/brand_green_dark</item>
+    </style>
+
+    <style name="Theme.VisionBoard.Picker.Dark" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">@color/green_soft</item>
     </style>
 </resources>

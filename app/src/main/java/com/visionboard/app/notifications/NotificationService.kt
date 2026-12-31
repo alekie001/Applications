@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.visionboard.app.MainActivity
@@ -193,8 +194,11 @@ class NotificationService @Inject constructor(
         title: String
     ): PendingIntent {
         val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            destination?.let { putExtra("screen", it) }
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            destination?.let {
+                action = Intent.ACTION_VIEW
+                data = Uri.parse("visionboard://open/$it")
+            }
             putExtra("notification_type", notificationType)
             putExtra("notification_title", title)
             putExtra("screen_route", destination ?: "home")

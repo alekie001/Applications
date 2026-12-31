@@ -29,6 +29,28 @@ class UpdatesParsingTest {
     }
 
     @Test
+    fun articlesShowPlainTitlesAndDates() {
+        val items = parseArticles(
+            """[{"date":"2026-12-31T11:28:34","link":"https://tech-ish.com/a/",
+                "title":{"rendered":"Phones &#038; <em>tablets</em> &#8211; it&#x2019;s &quot;new&quot; &unknown;"}}]"""
+        )
+        assertEquals(
+            listOf(UpdateItem("Phones & tablets – it’s \"new\" &unknown;", "31 Dec 2026", "https://tech-ish.com/a/")),
+            items
+        )
+    }
+
+    @Test
+    fun articlesWithoutATitleOrWebLinkAreSkipped() {
+        val items = parseArticles(
+            """[{"link":"https://tech-ish.com/a/"},
+                {"link":"javascript:alert(1)","title":{"rendered":"x"}},
+                {"link":"https://tech-ish.com/b/","title":{"rendered":"No date"}}]"""
+        )
+        assertEquals(listOf(UpdateItem("No date", "tech-ish.com", "https://tech-ish.com/b/")), items)
+    }
+
+    @Test
     fun projectsShowStarsAndDescription() {
         val items = parseProjects(
             """{"items":[

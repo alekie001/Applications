@@ -39,6 +39,7 @@ import com.visionboard.app.presentation.util.openSite
 import com.visionboard.app.data.remote.Quote
 import com.visionboard.app.presentation.navigation.Screen
 import com.visionboard.app.presentation.ui.components.*
+import com.visionboard.app.presentation.ui.home.BibleVerseCard
 import com.visionboard.app.presentation.ui.home.eventSummary
 import com.visionboard.app.presentation.ui.home.noteSummary
 import com.visionboard.app.presentation.ui.home.visionSummary
@@ -68,13 +69,12 @@ fun HomeScreen(viewModel: HomeViewModel, onOpen: (Screen) -> Unit = {}) {
     val visions by viewModel.visionItems.observeAsState(emptyList())
     val events by viewModel.events.observeAsState(emptyList())
     val notes by viewModel.notes.observeAsState(emptyList())
-    val bibleVerse by viewModel.randomBibleVerse.observeAsState()
     val user by viewModel.user.observeAsState()
-    val name = user?.name.orEmpty()
+    val name = viewModel.greetingName(user)
     val context = LocalContext.current
 
     // The app can stay open past midnight.
-    LaunchedEffect(Unit) { viewModel.refreshQuote() }
+    LaunchedEffect(Unit) { viewModel.refresh() }
 
     val now = System.currentTimeMillis()
     val next = events.filter { !it.isCompleted && it.eventTime >= now }.minByOrNull { it.eventTime }
@@ -89,18 +89,18 @@ fun HomeScreen(viewModel: HomeViewModel, onOpen: (Screen) -> Unit = {}) {
             "Read notes", Icons.Default.Notes, GreenDeep, White)
     )
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(White)) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(Page)) {
         val columns = if (maxWidth >= 600.dp) 2 else 1
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(bottom = 60.dp),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             item { Hero(name, viewModel.quote) { openSite(context, "https://www.canva.com", "com.canva.editor") } }
 
             item {
                 SectionLabel("Daily Bible verse")
-                bibleVerse?.let {
-                    BibleVerseCard(reference = it.reference, text = it.text, modifier = Modifier.fillMaxWidth())
+                viewModel.verse?.let {
+                    BibleVerseCard(it, onSwitch = viewModel::switchVersion, onRetry = viewModel::showVerse)
                 }
             }
 
@@ -164,7 +164,7 @@ private fun Hero(name: String, quote: Quote, onStart: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    "${greeting(calendar.get(Calendar.HOUR_OF_DAY), name)} ✨",
+                    greeting(calendar.get(Calendar.HOUR_OF_DAY), name),
                     style = MaterialTheme.typography.headlineSmall,
                     color = White
                 )
@@ -182,10 +182,10 @@ private fun Hero(name: String, quote: Quote, onStart: () -> Unit) {
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("TODAY'S MOTIVATION", style = MaterialTheme.typography.labelSmall, color = GreenTint)
+                Text("TODAY'S MOTIVATION", style = MaterialTheme.typography.labelSmall, color = GreenPale)
                 Text(quote.text, style = MaterialTheme.typography.titleMedium, color = White)
                 val source = if (quote.fromWeb) " · via ZenQuotes.io" else ""
-                Text("— ${quote.author}$source", style = MaterialTheme.typography.labelSmall, color = GreenTint)
+                Text("— ${quote.author}$source", style = MaterialTheme.typography.labelSmall, color = GreenPale)
             }
             // A white disc keeps the green mascot visible on the green hero.
             Box(
@@ -221,7 +221,7 @@ private fun PreviewCard(preview: Preview, modifier: Modifier, onOpen: () -> Unit
             preview.summary,
             style = MaterialTheme.typography.bodyMedium,
             // Small white text needs the darkest greens behind it; on bright green use ink.
-            color = if (preview.background == BrandGreen) Ink else preview.content
+            color = if (preview.background == BrandGreen) InkOnLight else preview.content
         )
         extra()
         val onDark = preview.background == GreenDeep

@@ -30,13 +30,20 @@ fun restoreReminders(context: Context) {
     thread {
         val scheduler = ReminderScheduler(app)
         val now = System.currentTimeMillis()
-        AppDatabase.getInstance(app).eventDao().getAllEventsSync()
+        AppDatabase.getInstance(app).eventDao().getAllNow()
             .filter { shouldRestore(it.eventTime, it.reminderMinutes, it.isCompleted, now) }
             .forEach(scheduler::schedule)
     }
 }
 
-/** One alarm per event, keyed by the event id. */
+/**
+ * Whether reminders arrive on time. From Android 14 the person has to allow it, and without
+ * it a reminder can be an hour late.
+ */
+fun remindersAreExact(context: Context): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+    context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+
+/** One alarm per event, keyed by the event id. A negative number of reminder minutes means no reminder. */
 class ReminderScheduler @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
@@ -44,11 +51,11 @@ class ReminderScheduler @Inject constructor(
     private val alarmManager = context.getSystemService(AlarmManager::class.java)
 
     fun schedule(event: Event) {
+        if (event.reminderMinutes < 0) return
         val triggerAt = reminderTriggerAt(event.eventTime, event.reminderMinutes, System.currentTimeMillis())
             ?: return
-        val intent = pendingIntent(event.id, event.title)
-        val exactAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
-        if (exactAllowed) {
+        val intent = pendingIntent(event.id, event.title, event.eventTime)
+        if (remindersAreExact(context)) {
             alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, intent)
         } else {
             alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, intent)
@@ -56,13 +63,16 @@ class ReminderScheduler @Inject constructor(
     }
 
     fun cancel(eventId: Int) {
-        alarmManager.cancel(pendingIntent(eventId, ""))
+        alarmManager.cancel(pendingIntent(eventId, "", 0))
     }
 
-    private fun pendingIntent(eventId: Int, title: String): PendingIntent = PendingIntent.getBroadcast(
+    private fun pendingIntent(eventId: Int, title: String?, time: Long): PendingIntent = PendingIntent.getBroadcast(
         context,
         eventId,
-        Intent(context, EventReminderReceiver::class.java).putExtra("event_title", title),
+        Intent(context, EventReminderReceiver::class.java)
+            .putExtra("event_id", eventId)
+            .putExtra("event_title", title)
+            .putExtra("event_time", time),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 }
