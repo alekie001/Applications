@@ -20,6 +20,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.visionboard.app.presentation.share.SharedDesignDialog
+import com.visionboard.app.presentation.navigation.openPage
 import com.visionboard.app.presentation.navigation.BottomNavigation
 import com.visionboard.app.presentation.navigation.NavGraph
 import com.visionboard.app.presentation.navigation.Screen
@@ -79,6 +81,8 @@ fun VisionBoardApp() {
                     onSignOutOfGuestMode = { changeGuestMode(false) }
                 )
                 
+                SharedDesignDialog(onAdded = { navController.openPage(Screen.Vision) })
+
                 BottomNavigation(
                     currentRoute = currentRoute,
                     modifier = Modifier.align(Alignment.BottomCenter),

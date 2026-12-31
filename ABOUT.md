@@ -11,10 +11,12 @@ It works without an account. Signing in adds a cloud copy of your visions, event
 - The day's motivation message from [ZenQuotes.io](https://zenquotes.io). The last one fetched is kept for when you are offline.
 - A daily Bible verse from a small list shipped with the app (five verses at present).
 - Cards that open the Vision Board, Events, Notes and Updates.
+- **Build your vision** opens Canva, or Canva's website if the app is not installed.
 
 ### Vision Board
 - Add a vision with a title, description and photo, shown as a collage.
 - Change the board background to a colour, a gradient or your own photo.
+- Share a picture to VisionBoard+ from Canva or any other app, give it a title and it joins the board. One picture at a time; videos and PDFs are not accepted.
 - Added photos are turned upright and shrunk to at most 1600 pixels on the longest side.
 
 ### Events
@@ -86,6 +88,7 @@ All app code is under `app/src/main/java/com/visionboard/app/`.
 | `presentation/navigation` | The list of screens, moving between them, bottom bar |
 | `presentation/viewmodel` | Screen state and actions |
 | `presentation/lock` | Fingerprint or PIN lock |
+| `presentation/share` | Pictures shared into the app |
 | `domain/repository` | The one way screens read and write data |
 | `domain/account`, `domain/sync` | Account deletion and syncing lists |
 | `database`, `models` | Room tables, queries, migrations and data types |
