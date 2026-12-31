@@ -1,5 +1,9 @@
 package com.visionboard.app.presentation.viewmodel
 
+import com.visionboard.app.domain.repository.EventRepository
+import com.visionboard.app.domain.repository.StickyNoteRepository
+import com.visionboard.app.models.Event
+import com.visionboard.app.models.StickyNote
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.ViewModel
 import com.visionboard.app.domain.repository.BibleVerseRepository
@@ -15,10 +19,14 @@ import javax.inject.Inject
 class HomeViewModel @Inject constructor(
     private val visionRepository: VisionRepository,
     private val bibleVerseRepository: BibleVerseRepository,
-    userRepository: UserRepository
+    userRepository: UserRepository,
+    eventRepository: EventRepository,
+    noteRepository: StickyNoteRepository
 ) : ViewModel() {
     
     val user: LiveData<User> = userRepository.getCurrentUserLive()
+    val events: LiveData<List<Event>> = eventRepository.getAllEvents()
+    val notes: LiveData<List<StickyNote>> = noteRepository.getAllStickyNotes()
     val visionItems: LiveData<List<VisionItem>> = visionRepository.getAllVisionItems()
     val randomBibleVerse: LiveData<BibleVerse> = bibleVerseRepository.getRandomVerse()
     

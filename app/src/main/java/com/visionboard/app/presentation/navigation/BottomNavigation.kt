@@ -1,5 +1,8 @@
 package com.visionboard.app.presentation.navigation
 
+import androidx.compose.foundation.shape.CircleShape
+import com.visionboard.app.presentation.ui.theme.GreenTint
+import com.visionboard.app.presentation.ui.theme.White
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,8 +46,8 @@ fun BottomNavigation(
         modifier = modifier
             .fillMaxWidth()
             .height(60.dp)
-            .background(DeepDark.copy(alpha = 0.95f))
-            .border(0.5.dp, Gold.copy(alpha = 0.2f)),
+            .background(White.copy(alpha = 0.95f))
+            .border(0.5.dp, BrandGreen.copy(alpha = 0.2f)),
         horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -74,19 +77,25 @@ fun NavigationItem(
         modifier = Modifier
             .fillMaxHeight()
             .clickable { onClick() }
-            .padding(vertical = 4.dp, horizontal = 12.dp)
+            .padding(vertical = 4.dp, horizontal = 4.dp)
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = if (isSelected) Gold else TextMuted,
-            modifier = Modifier.size(20.dp)
-        )
+        Box(
+            modifier = Modifier
+                .background(if (isSelected) GreenTint else White, CircleShape)
+                .padding(horizontal = 14.dp, vertical = 3.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = if (isSelected) GreenDark else InkMuted,
+                modifier = Modifier.size(20.dp)
+            )
+        }
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = label,
             style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
-            color = if (isSelected) Gold else TextMuted,
+            color = if (isSelected) GreenDark else InkMuted,
             fontSize = androidx.compose.material3.MaterialTheme.typography.labelSmall.fontSize * 0.8f
         )
     }

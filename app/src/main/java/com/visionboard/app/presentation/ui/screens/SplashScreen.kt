@@ -1,5 +1,8 @@
 package com.visionboard.app.presentation.ui.screens
 
+import com.visionboard.app.presentation.ui.theme.White
+import com.visionboard.app.presentation.ui.theme.GreenDark
+import com.visionboard.app.presentation.ui.theme.Ink
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -49,7 +52,7 @@ fun SplashScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(color = Color(0xFF1A1A2E)), // Deep blue background
+            .background(color = White),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -66,7 +69,7 @@ fun SplashScreen(
                 modifier = Modifier
                     .size(80.dp)
                     .padding(bottom = 24.dp),
-                tint = Color(0xFFC9A84C) // Gold accent color
+                tint = GreenDark // BrandGreen accent color
             )
 
             // App Name
@@ -74,7 +77,7 @@ fun SplashScreen(
                 text = "VisionBoard+",
                 fontSize = 32.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFFF0ECE3), // Cream text
+                color = Ink,
                 modifier = Modifier.padding(bottom = 32.dp)
             )
 
@@ -83,7 +86,7 @@ fun SplashScreen(
                 modifier = Modifier
                     .size(48.dp)
                     .padding(bottom = 24.dp),
-                color = Color(0xFFC9A84C), // Gold spinner
+                color = GreenDark, // BrandGreen spinner
                 strokeWidth = 4.dp
             )
 
@@ -91,7 +94,7 @@ fun SplashScreen(
             Text(
                 text = "Checking credentials...",
                 fontSize = 14.sp,
-                color = Color(0xFFC9A84C), // Gold text
+                color = GreenDark, // BrandGreen text
                 modifier = Modifier.padding(top = 16.dp)
             )
 
@@ -106,7 +109,7 @@ fun SplashScreen(
                 Text(
                     text = "If this takes too long, we'll redirect you to login",
                     fontSize = 12.sp,
-                    color = Color(0xFFA89F5D), // Lighter gold
+                    color = GreenDark,
                     modifier = Modifier
                         .padding(top = 24.dp)
                         .width(300.dp),

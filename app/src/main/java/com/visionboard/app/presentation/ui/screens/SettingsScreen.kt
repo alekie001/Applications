@@ -1,5 +1,6 @@
 package com.visionboard.app.presentation.ui.screens
 
+import com.visionboard.app.presentation.ui.theme.ErrorRed
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.background
@@ -102,7 +103,7 @@ fun SettingsScreen(
                 TextButton(onClick = {
                     confirmDelete = false
                     authViewModel.deleteAccount()
-                }) { Text("Delete", color = Color(0xFFFF6B6B)) }
+                }) { Text("Delete", color = ErrorRed) }
             },
             dismissButton = {
                 TextButton(onClick = { confirmDelete = false }) { Text("Cancel") }
@@ -125,12 +126,12 @@ fun SettingsScreen(
                 Text(
                     text = "Settings",
                     style = MaterialTheme.typography.headlineSmall,
-                    color = TextPrimary
+                    color = Ink
                 )
                 Text(
                     text = "Preferences & Account",
                     style = MaterialTheme.typography.labelSmall,
-                    color = TextMuted,
+                    color = InkMuted,
                     modifier = Modifier.padding(top = 4.dp)
                 )
             }
@@ -184,7 +185,7 @@ fun SettingsScreen(
                 Text(
                     text = text,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = TextPrimary,
+                    color = Ink,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
                 )
             }
@@ -243,7 +244,7 @@ fun SettingsScreen(
                 Text(
                     text = message,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFFFF6B6B),
+                    color = ErrorRed,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
                 )
             }
@@ -268,7 +269,7 @@ private fun ProfileDialog(
         title = { Text("Profile") },
         text = {
             Column {
-                Text(email, color = TextMuted)
+                Text(email, color = InkMuted)
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
@@ -297,8 +298,8 @@ fun SettingsItem(
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp)
-            .background(CardBackground, RoundedCornerShape(12.dp))
-            .border(0.5.dp, Gold.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
+            .background(GreenWash, RoundedCornerShape(12.dp))
+            .border(0.5.dp, BrandGreen.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
             .padding(14.dp)
     ) {
         Row(
@@ -315,7 +316,7 @@ fun SettingsItem(
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = if (isDanger) Color(0xFFFF6B6B) else Gold,
+                        tint = if (isDanger) ErrorRed else BrandGreen,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -324,12 +325,12 @@ fun SettingsItem(
                     Text(
                         text = title,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (isDanger) Color(0xFFFF6B6B) else TextPrimary
+                        color = if (isDanger) ErrorRed else Ink
                     )
                     Text(
                         text = description,
                         style = MaterialTheme.typography.labelSmall,
-                        color = TextMuted,
+                        color = InkMuted,
                         modifier = Modifier.padding(top = 2.dp)
                     )
                 }
@@ -338,7 +339,7 @@ fun SettingsItem(
             Icon(
                 imageVector = Icons.Default.ArrowForward,
                 contentDescription = null,
-                tint = TextMuted,
+                tint = InkMuted,
                 modifier = Modifier.size(20.dp)
             )
         }

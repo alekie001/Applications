@@ -13,10 +13,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.visionboard.app.presentation.ui.theme.CardBackground
-import com.visionboard.app.presentation.ui.theme.Gold
-import com.visionboard.app.presentation.ui.theme.TextMuted
-import com.visionboard.app.presentation.ui.theme.TextPrimary
+import com.visionboard.app.presentation.ui.theme.GreenWash
+import com.visionboard.app.presentation.ui.theme.BrandGreen
+import com.visionboard.app.presentation.ui.theme.GreenDark
+import com.visionboard.app.presentation.ui.theme.InkMuted
+import com.visionboard.app.presentation.ui.theme.Ink
 
 @Composable
 fun VisionBoardCard(
@@ -26,8 +27,8 @@ fun VisionBoardCard(
     Column(
         modifier = modifier
             .clip(MaterialTheme.shapes.medium)
-            .border(0.5.dp, Gold.copy(alpha = 0.3f), MaterialTheme.shapes.medium)
-            .background(CardBackground)
+            .border(0.5.dp, BrandGreen.copy(alpha = 0.3f), MaterialTheme.shapes.medium)
+            .background(GreenWash)
             .padding(14.dp),
         content = content
     )
@@ -38,27 +39,10 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text.uppercase(),
         style = MaterialTheme.typography.labelSmall,
-        color = Gold,
+        color = GreenDark,
         letterSpacing = 1.5.sp,
         modifier = modifier.padding(start = 20.dp, top = 16.dp, bottom = 8.dp)
     )
-}
-
-@Composable
-fun QuoteCard(quote: String, author: String, modifier: Modifier = Modifier) {
-    VisionBoardCard(modifier = modifier.padding(horizontal = 16.dp)) {
-        Text(
-            text = quote,
-            style = MaterialTheme.typography.bodyMedium,
-            color = TextPrimary,
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
-        Text(
-            text = "— $author",
-            style = MaterialTheme.typography.labelSmall,
-            color = Gold
-        )
-    }
 }
 
 @Composable
@@ -67,20 +51,20 @@ fun BibleVerseCard(reference: String, text: String, modifier: Modifier = Modifie
         modifier = modifier
             .padding(horizontal = 16.dp)
             .background(
-                color = Color(0x14000000),
+                color = GreenWash,
                 shape = MaterialTheme.shapes.medium
             )
     ) {
         Text(
             text = "📖 $reference",
             style = MaterialTheme.typography.labelSmall,
-            color = Gold,
+            color = BrandGreen,
             modifier = Modifier.padding(bottom = 6.dp)
         )
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
-            color = TextPrimary,
+            color = Ink,
             fontFamily = androidx.compose.material3.Typography().headlineSmall.fontFamily
         )
     }

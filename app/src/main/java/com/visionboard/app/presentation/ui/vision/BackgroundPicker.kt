@@ -34,11 +34,11 @@ import java.io.File
 
 private val Presets = listOf(
     BoardBackground.Default,
-    BoardBackground.Colors(0xFFC9D6E3, 0xFF3A3F4B),
-    BoardBackground.Colors(0xFFB5654A, 0xFF2B2D42),
-    BoardBackground.Colors(0xFF2F7F86, 0xFF12263A),
-    BoardBackground.Colors(0xFF5B3A70, 0xFF1A1A2E),
-    BoardBackground.Colors(0xFFF3E9D2, 0xFFE2C58F)
+    BoardBackground.Colors(0xFF8FD17C, 0xFF2A7A1A),
+    BoardBackground.Colors(0xFF2A7A1A, 0xFF0F3A09),
+    BoardBackground.Colors(0xFF43B02A, 0xFF43B02A),
+    BoardBackground.Colors(0xFFFFFFFF, 0xFF43B02A),
+    BoardBackground.Colors(0xFFFFFFFF, 0xFFDDF2D6)
 )
 
 /** Paints the chosen background. An image is dimmed, and a gradient shows if it cannot be read. */
@@ -85,8 +85,8 @@ fun BackgroundPicker(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = DeepDark2,
-        title = { Text("Background", color = TextPrimary) },
+        containerColor = White,
+        title = { Text("Background", color = Ink) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -100,7 +100,7 @@ fun BackgroundPicker(
                     }
                 }
 
-                Text("Your colours", style = MaterialTheme.typography.labelMedium, color = TextMuted)
+                Text("Your colours", style = MaterialTheme.typography.labelMedium, color = InkMuted)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     listOf(true to "Top", false to "Bottom").forEach { (isTop, label) ->
                         val color = Color(if (isTop) colors.top else colors.bottom)
@@ -108,7 +108,7 @@ fun BackgroundPicker(
                             Swatch(Brush.verticalGradient(listOf(color, color)), editingTop == isTop, Modifier.size(40.dp)) {
                                 editingTop = isTop
                             }
-                            Text(label, style = MaterialTheme.typography.labelSmall, color = TextMuted)
+                            Text(label, style = MaterialTheme.typography.labelSmall, color = InkMuted)
                         }
                     }
                 }
@@ -122,7 +122,7 @@ fun BackgroundPicker(
                 )
 
                 OutlinedButton(onClick = { pickImage.launch("image/*") }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Choose an image", color = Gold)
+                    Text("Choose an image", color = GreenDark)
                 }
                 if (failed) {
                     Text(
@@ -133,7 +133,7 @@ fun BackgroundPicker(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done", color = Gold) } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Done", color = GreenDark) } }
     )
 }
 
@@ -143,7 +143,7 @@ private fun Swatch(brush: Brush, selected: Boolean, modifier: Modifier, onClick:
         modifier = modifier
             .clip(CircleShape)
             .background(brush)
-            .border(if (selected) 3.dp else 1.dp, if (selected) Gold else Color.White.copy(alpha = 0.4f), CircleShape)
+            .border(if (selected) 3.dp else 1.dp, if (selected) BrandGreen else Color.White.copy(alpha = 0.4f), CircleShape)
             .clickable(onClick = onClick)
     )
 }
@@ -179,7 +179,7 @@ private fun ColorSliders(key: Any, color: Long, onChange: (Long) -> Unit) {
 
 @Composable
 private fun LabeledSlider(label: String, value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit) {
-    Text(label, style = MaterialTheme.typography.labelSmall, color = TextMuted)
+    Text(label, style = MaterialTheme.typography.labelSmall, color = InkMuted)
     Slider(value = value, onValueChange = onChange, valueRange = range)
 }
 

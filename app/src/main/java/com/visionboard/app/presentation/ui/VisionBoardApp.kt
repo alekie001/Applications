@@ -1,5 +1,7 @@
 package com.visionboard.app.presentation.ui
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,8 +24,8 @@ import com.visionboard.app.presentation.navigation.BottomNavigation
 import com.visionboard.app.presentation.navigation.NavGraph
 import com.visionboard.app.presentation.navigation.Screen
 import com.visionboard.app.presentation.ui.theme.VisionBoardTheme
-import com.visionboard.app.presentation.ui.theme.DeepDark
-import com.visionboard.app.presentation.ui.theme.Gold
+import com.visionboard.app.presentation.ui.theme.White
+import com.visionboard.app.presentation.ui.theme.BrandGreen
 import com.visionboard.app.presentation.viewmodel.AuthViewModel
 import com.visionboard.app.utils.PreferenceManager
 
@@ -60,10 +62,10 @@ fun VisionBoardApp() {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(DeepDark),
+                    .background(White),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(color = Gold)
+                CircularProgressIndicator(color = BrandGreen)
             }
         } else if (showMainApp) {
             Box(modifier = Modifier.fillMaxSize()) {
@@ -71,6 +73,8 @@ fun VisionBoardApp() {
                     navController = navController,
                     authViewModel = authViewModel,
                     startDestination = Screen.Home.route,
+                    // Keeps lines a comfortable length on tablets.
+                    modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp),
                     onSignOutOfGuestMode = { changeGuestMode(false) }
                 )
                 

@@ -1,5 +1,8 @@
 package com.visionboard.app.presentation.ui.screens
 
+import com.visionboard.app.presentation.ui.theme.GreenWash
+import com.visionboard.app.presentation.ui.theme.Ink
+import com.visionboard.app.presentation.ui.theme.InkMuted
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -20,11 +23,8 @@ import com.visionboard.app.presentation.ui.components.AddEventDialog
 import com.visionboard.app.presentation.ui.components.CalendarDayChip
 import com.visionboard.app.models.Event
 import com.visionboard.app.presentation.ui.events.EventStairs
-import com.visionboard.app.presentation.ui.events.StairBackground
-import com.visionboard.app.presentation.ui.events.StairGrey
-import com.visionboard.app.presentation.ui.events.StairInk
 import com.visionboard.app.presentation.ui.events.timesFrom
-import com.visionboard.app.presentation.ui.theme.Gold
+import com.visionboard.app.presentation.ui.theme.BrandGreen
 import com.visionboard.app.presentation.viewmodel.EventsViewModel
 import java.util.*
 
@@ -46,11 +46,11 @@ fun EventsScreen(viewModel: EventsViewModel) {
     }
     val shown = timesFrom(events, dayStart) { it.eventTime }
 
-    Box(modifier = Modifier.fillMaxSize().background(StairBackground)) {
+    Box(modifier = Modifier.fillMaxSize().background(GreenWash)) {
         Column(modifier = Modifier.fillMaxSize().padding(bottom = 60.dp)) {
             Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-                Text("My Events", style = MaterialTheme.typography.headlineSmall, color = StairInk)
-                Text("$monthYear · from the chosen day", style = MaterialTheme.typography.labelSmall, color = StairGrey)
+                Text("My Events", style = MaterialTheme.typography.headlineSmall, color = Ink)
+                Text("$monthYear · from the chosen day", style = MaterialTheme.typography.labelSmall, color = InkMuted)
             }
 
             LazyRow(
@@ -81,7 +81,7 @@ fun EventsScreen(viewModel: EventsViewModel) {
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = 20.dp, bottom = 70.dp),
-            containerColor = Gold,
+            containerColor = BrandGreen,
             contentColor = MaterialTheme.colorScheme.background
         ) {
             Icon(Icons.Default.Add, contentDescription = "Add Event")

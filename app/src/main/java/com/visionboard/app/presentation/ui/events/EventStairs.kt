@@ -1,5 +1,13 @@
 package com.visionboard.app.presentation.ui.events
 
+import com.visionboard.app.presentation.ui.theme.BrandGreen
+import com.visionboard.app.presentation.ui.theme.GreenDark
+import com.visionboard.app.presentation.ui.theme.GreenDeep
+import com.visionboard.app.presentation.ui.theme.GreenLeaf
+import com.visionboard.app.presentation.ui.theme.GreenLine
+import com.visionboard.app.presentation.ui.theme.GreenWash
+import com.visionboard.app.presentation.ui.theme.Ink
+import com.visionboard.app.presentation.ui.theme.InkMuted
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -35,10 +43,7 @@ import com.visionboard.app.models.Event
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-val StairBackground = Color(0xFFE3EAF2)
-val StairInk = Color(0xFF26324A)
-val StairGrey = Color(0xFF6B7890)
-private val StepColors = listOf(Color(0xFFF5374F), Color(0xFF21457D), Color(0xFF31AAB0), Color(0xFFF2600C))
+private val StepColors = listOf(BrandGreen, GreenDeep, GreenLeaf, GreenDark)
 private val StepIcons = listOf(Icons.Default.Settings, Icons.Default.Lightbulb, Icons.Default.TrackChanges, Icons.Default.Schedule)
 
 private val RowHeight = 150.dp
@@ -75,7 +80,7 @@ fun EventStairs(
                         val from = Offset(size.width * stairFraction(maxOf(i, 0)) - if (i < 0) 90.dp.toPx() else 0f,
                             centreY(i).toPx())
                         val to = Offset(size.width * stairFraction(i + 1), centreY(i + 1).toPx())
-                        drawLine(Color(0xFFC3CDDA), from, to, strokeWidth = 18.dp.toPx(), cap = StrokeCap.Round)
+                        drawLine(GreenLine, from, to, strokeWidth = 18.dp.toPx(), cap = StrokeCap.Round)
                         drawLine(Color.White, from, to, strokeWidth = 8.dp.toPx(), cap = StrokeCap.Round)
                     }
                 }
@@ -122,7 +127,7 @@ private fun Step(
     Text(
         text = event?.title?.uppercase() ?: "ADD AN EVENT",
         style = MaterialTheme.typography.titleMedium,
-        color = if (event == null) StairGrey else StairInk,
+        color = if (event == null) InkMuted else Ink,
         textAlign = align,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -131,7 +136,7 @@ private fun Step(
     Text(
         text = event?.let { details(it) } ?: "Tap the circle to plan your next step.",
         style = MaterialTheme.typography.labelSmall,
-        color = StairGrey,
+        color = InkMuted,
         textAlign = align,
         maxLines = 3,
         overflow = TextOverflow.Ellipsis,
