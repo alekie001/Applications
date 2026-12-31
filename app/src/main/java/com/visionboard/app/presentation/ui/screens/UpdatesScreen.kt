@@ -1,11 +1,6 @@
 package com.visionboard.app.presentation.ui.screens
 
-import android.content.ActivityNotFoundException
 import android.content.Context
-import android.net.Uri
-import android.widget.Toast
-import androidx.browser.customtabs.CustomTabColorSchemeParams
-import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -21,10 +16,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.visionboard.app.presentation.util.openPage
+import com.visionboard.app.presentation.util.openSite
 import com.visionboard.app.presentation.ui.theme.*
 import com.visionboard.app.presentation.viewmodel.Feed
 import com.visionboard.app.presentation.viewmodel.UpdatesViewModel
@@ -48,22 +44,6 @@ private val socialSites = listOf(
     Site("Snapchat", "https://www.snapchat.com", "com.snapchat.android"),
     Site("Substack", "https://substack.com", "com.substack.app")
 )
-
-private fun openSite(context: Context, site: Site) {
-    val installed = site.app?.let { context.packageManager.getLaunchIntentForPackage(it) }
-    if (installed != null) context.startActivity(installed) else openPage(context, site.url)
-}
-
-/** Opens a page in a browser tab on top of the app. */
-private fun openPage(context: Context, url: String) {
-    val colors = CustomTabColorSchemeParams.Builder().setToolbarColor(GreenDeep.toArgb()).build()
-    try {
-        CustomTabsIntent.Builder().setDefaultColorSchemeParams(colors).setShowTitle(true).build()
-            .launchUrl(context, Uri.parse(url))
-    } catch (e: ActivityNotFoundException) {
-        Toast.makeText(context, "No browser is installed to open this page", Toast.LENGTH_LONG).show()
-    }
-}
 
 @Composable
 fun UpdatesScreen(viewModel: UpdatesViewModel, onBack: () -> Unit) {
@@ -99,9 +79,9 @@ fun UpdatesScreen(viewModel: UpdatesViewModel, onBack: () -> Unit) {
                 feed("Hacker News", viewModel.stories) { openPage(context, it) }
                 feed("New on GitHub this week", viewModel.projects) { openPage(context, it) }
             } else if (tab == 1) {
-                sites("Find events near you on these sites.", eventSites) { openSite(context, it) }
+                sites("Find events near you on these sites.", eventSites) { openSite(context, it.url, it.app) }
             } else {
-                sites("Open your apps.", socialSites) { openSite(context, it) }
+                sites("Open your apps.", socialSites) { openSite(context, it.url, it.app) }
             }
         }
     }

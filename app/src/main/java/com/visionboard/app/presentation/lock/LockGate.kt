@@ -16,6 +16,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +37,9 @@ import com.visionboard.app.presentation.ui.theme.Ink
 import com.visionboard.app.presentation.ui.theme.VisionBoardTheme
 import com.visionboard.app.presentation.ui.theme.White
 import com.visionboard.app.utils.PreferenceManager
+
+/** True while the lock screen is up, for anything that must not appear over it. */
+val LocalAppLocked = compositionLocalOf { false }
 
 /**
  * Asks for a fingerprint before showing [content], when that is switched on. Once shown, the
@@ -82,7 +87,7 @@ fun LockGate(content: @Composable () -> Unit) {
         onDispose { activity.lifecycle.removeObserver(observer) }
     }
 
-    if (shown) content()
+    if (shown) CompositionLocalProvider(LocalAppLocked provides locked, content = content)
 
     if (locked) {
         // A window of its own, so it also covers any dialog the app had open.

@@ -72,4 +72,15 @@ public class PreferenceManager {
     public boolean isFirstLaunch() {
         return sharedPreferences.getBoolean(KEY_FIRST_LAUNCH, true);
     }
+
+    private static final String KEY_PENDING_DESIGN = "pending_design";
+
+    /** A shared picture still waiting for a title, or null. */
+    public String getPendingDesign() {
+        return sharedPreferences.getString(KEY_PENDING_DESIGN, null);
+    }
+
+    public void setPendingDesign(String path) {
+        sharedPreferences.edit().putString(KEY_PENDING_DESIGN, path).apply();
+    }
 }

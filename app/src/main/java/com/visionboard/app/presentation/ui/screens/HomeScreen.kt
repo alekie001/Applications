@@ -34,6 +34,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import com.visionboard.app.presentation.util.openSite
 import com.visionboard.app.data.remote.Quote
 import com.visionboard.app.presentation.navigation.Screen
 import com.visionboard.app.presentation.ui.components.*
@@ -69,6 +71,7 @@ fun HomeScreen(viewModel: HomeViewModel, onOpen: (Screen) -> Unit = {}) {
     val bibleVerse by viewModel.randomBibleVerse.observeAsState()
     val user by viewModel.user.observeAsState()
     val name = user?.name.orEmpty()
+    val context = LocalContext.current
 
     // The app can stay open past midnight.
     LaunchedEffect(Unit) { viewModel.refreshQuote() }
@@ -92,7 +95,7 @@ fun HomeScreen(viewModel: HomeViewModel, onOpen: (Screen) -> Unit = {}) {
             modifier = Modifier.fillMaxSize().padding(bottom = 60.dp),
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
-            item { Hero(name, viewModel.quote) { onOpen(Screen.Vision) } }
+            item { Hero(name, viewModel.quote) { openSite(context, "https://www.canva.com", "com.canva.editor") } }
 
             item {
                 SectionLabel("Daily Bible verse")
