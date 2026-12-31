@@ -44,15 +44,6 @@ class VisionRepository @Inject constructor(
         visionItemDao.deleteById(id)
     }
 
-    // Change tracking methods for incremental sync
-    suspend fun getModifiedSince(timestamp: Long): List<VisionItem> = withContext(Dispatchers.IO) {
-        visionItemDao.getModifiedSince(timestamp)
-    }
-
-    suspend fun getModifiedIds(timestamp: Long): List<Int> = withContext(Dispatchers.IO) {
-        visionItemDao.getModifiedIds(timestamp)
-    }
-
     suspend fun getRecentItems(limit: Int): List<VisionItem> = withContext(Dispatchers.IO) {
         visionItemDao.getRecentItems(limit)
     }

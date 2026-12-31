@@ -18,7 +18,7 @@ public class Event implements Serializable {
     public int reminderMinutes; // Minutes before event to trigger reminder
     public boolean isCompleted;
     public long createdAt;
-    public long updatedAt; // Required by EventRepository.getModifiedSince() for incremental sync
+    public long updatedAt;
 
     public Event() {
     }
