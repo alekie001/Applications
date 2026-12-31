@@ -11,9 +11,15 @@ your own events.
   - **Tech:** Hacker News top stories, and popular new GitHub projects.
   - **Nearby:** buttons that open TicketYetu (ticketyetu.com) and Madfun
     (madfun.com).
+  - **Social:** buttons for WhatsApp, WhatsApp Business, Facebook, Instagram, X,
+    Snapchat and Substack. Each opens the installed app, or its website. Posts and messages are not
+    listed: they aren't free for another app to read.
 - Tapping a story, project or button opens it in an in-app browser tab.
 - Offline, or if a source fails, show the last saved results and say so. One
   source failing does not hide the other.
+
+- Home's daily motivation comes from ZenQuotes' quote of the day, credited on
+  screen, fetched once a day. Offline it shows the last one, or a built-in quote.
 
 ## Not doing
 - Copying event listings off TicketYetu or Madfun.

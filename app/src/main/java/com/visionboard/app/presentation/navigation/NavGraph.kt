@@ -18,6 +18,8 @@ import com.visionboard.app.presentation.ui.screens.EventsScreen
 import com.visionboard.app.presentation.ui.screens.NotesScreen
 import com.visionboard.app.presentation.ui.screens.SettingsScreen
 import com.visionboard.app.presentation.ui.screens.SplashScreen
+import com.visionboard.app.presentation.ui.screens.UpdatesScreen
+import com.visionboard.app.presentation.viewmodel.UpdatesViewModel
 import com.visionboard.app.presentation.ui.screens.LoginScreen
 import com.visionboard.app.presentation.ui.screens.SignUpScreen
 import com.visionboard.app.presentation.viewmodel.HomeViewModel
@@ -73,6 +75,11 @@ fun NavGraph(
             composable(Screen.Home.route) {
                 val viewModel: HomeViewModel = hiltViewModel()
                 HomeScreen(viewModel = viewModel, onOpen = navController::openPage)
+            }
+
+            composable(Screen.Updates.route) {
+                val viewModel: UpdatesViewModel = hiltViewModel()
+                UpdatesScreen(viewModel = viewModel, onBack = { navController.popBackStack() })
             }
 
             composable(
@@ -156,8 +163,15 @@ fun NavGraph(
 }
 
 /** Switches pages the way the bottom bar does, so Back returns to Home. */
-fun NavHostController.openPage(screen: Screen) = navigate(screen.route) {
-    popUpTo(graph.startDestinationId) { saveState = true }
-    launchSingleTop = true
-    restoreState = true
+fun NavHostController.openPage(screen: Screen) = openRoute(screen.route)
+
+fun NavHostController.openRoute(route: String) {
+    // Home is where the stack starts, so go back to it. Navigating to it with restoreState
+    // would bring back whatever had been opened on top, such as Updates.
+    if (route == Screen.Home.route && popBackStack(route, inclusive = false)) return
+    navigate(route) {
+        popUpTo(graph.startDestinationId) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
 }
