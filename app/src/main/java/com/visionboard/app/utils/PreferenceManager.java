@@ -11,6 +11,7 @@ public class PreferenceManager {
     private static final String KEY_LAST_MOTIVATION_DATE = "last_motivation_date";
     private static final String KEY_FIRST_LAUNCH = "first_launch";
     private static final String KEY_GUEST_MODE = "guest_mode";
+    private static final String KEY_APP_LOCK = "app_lock";
     
     private final SharedPreferences sharedPreferences;
     
@@ -52,6 +53,15 @@ public class PreferenceManager {
 
     public boolean isGuestMode() {
         return sharedPreferences.getBoolean(KEY_GUEST_MODE, false);
+    }
+
+    // Ask for a fingerprint when the app is opened
+    public void setAppLockOn(boolean on) {
+        sharedPreferences.edit().putBoolean(KEY_APP_LOCK, on).apply();
+    }
+
+    public boolean isAppLockOn() {
+        return sharedPreferences.getBoolean(KEY_APP_LOCK, false);
     }
 
     // First Launch

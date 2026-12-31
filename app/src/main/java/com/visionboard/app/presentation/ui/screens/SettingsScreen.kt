@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Person
@@ -24,7 +25,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.visionboard.app.presentation.lock.AppLock
+import com.visionboard.app.presentation.lock.authenticate
+import com.visionboard.app.presentation.lock.canAuthenticate
+import com.visionboard.app.utils.PreferenceManager
 import com.visionboard.app.presentation.ui.components.SectionLabel
 import com.visionboard.app.presentation.ui.theme.*
 import com.visionboard.app.presentation.viewmodel.AuthViewModel
@@ -206,6 +212,10 @@ fun SettingsScreen(
         }
         
         item {
+            AppLockRow()
+        }
+
+        item {
             SettingsItem(
                 title = "About VisionBoard+",
                 description = "Version $version",
@@ -256,6 +266,34 @@ fun SettingsScreen(
     }
 }
 
+/** Switching the lock either way takes a fingerprint, so only the phone's owner can. */
+@Composable
+private fun AppLockRow() {
+    val activity = LocalContext.current as FragmentActivity
+    val preferences = remember { PreferenceManager(activity) }
+    var on by remember { mutableStateOf(preferences.isAppLockOn) }
+    val available = canAuthenticate(activity)
+
+    fun toggle() {
+        if (!available) return
+        authenticate(activity, if (on) "Turn off unlock" else "Turn on unlock") {
+            on = !on
+            preferences.isAppLockOn = on
+            // They just proved who they are, so don't ask again straight away.
+            AppLock.instance.unlock()
+        }
+    }
+
+    SettingsItem(
+        icon = Icons.Default.Fingerprint,
+        title = "Unlock with fingerprint",
+        description = if (available) "Ask for it, or your phone PIN, when the app opens"
+        else "Set up a screen lock on this phone first",
+        onClick = ::toggle,
+        trailing = { Switch(checked = on && available, onCheckedChange = { toggle() }, enabled = available) }
+    )
+}
+
 @Composable
 private fun ProfileDialog(
     currentName: String,
@@ -291,7 +329,8 @@ fun SettingsItem(
     description: String,
     icon: ImageVector? = null,
     isDanger: Boolean = false,
-    onClick: () -> Unit = {}
+    onClick: () -> Unit = {},
+    trailing: (@Composable () -> Unit)? = null
 ) {
     Box(
         modifier = Modifier
@@ -336,12 +375,16 @@ fun SettingsItem(
                 }
             }
             
-            Icon(
-                imageVector = Icons.Default.ArrowForward,
-                contentDescription = null,
-                tint = InkMuted,
-                modifier = Modifier.size(20.dp)
-            )
+            if (trailing != null) {
+                trailing()
+            } else {
+                Icon(
+                    imageVector = Icons.Default.ArrowForward,
+                    contentDescription = null,
+                    tint = InkMuted,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
         }
     }
 }
