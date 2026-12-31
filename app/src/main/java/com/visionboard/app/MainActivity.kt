@@ -5,17 +5,19 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
+import com.visionboard.app.presentation.lock.LockGate
 import com.visionboard.app.notifications.NotificationAnalyticsLogger
 import com.visionboard.app.presentation.ui.VisionBoardApp
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+// A FragmentActivity because the fingerprint prompt needs one.
+class MainActivity : FragmentActivity() {
 
     @Inject
     lateinit var analyticsLogger: NotificationAnalyticsLogger
@@ -48,7 +50,7 @@ class MainActivity : ComponentActivity() {
         requestNotificationPermissionIfNeeded()
 
         setContent {
-            VisionBoardApp()
+            LockGate { VisionBoardApp() }
         }
     }
 
