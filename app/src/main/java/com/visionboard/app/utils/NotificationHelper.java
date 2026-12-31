@@ -60,7 +60,7 @@ public class NotificationHelper {
         );
         
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID_BIBLE)
-            .setSmallIcon(R.drawable.ic_launcher_background)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Daily Bible Verse")
             .setContentText("Tap to view today's verse")
             .setContentIntent(pendingIntent)
@@ -79,7 +79,7 @@ public class NotificationHelper {
         );
         
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID_MOTIVATION)
-            .setSmallIcon(R.drawable.ic_launcher_background)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Stay Motivated!")
             .setContentText("You've got this! Check your vision board.")
             .setContentIntent(pendingIntent)
@@ -98,7 +98,7 @@ public class NotificationHelper {
         );
         
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID_EVENTS)
-            .setSmallIcon(R.drawable.ic_launcher_background)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Event Reminder")
             .setContentText(eventTitle)
             .setContentIntent(pendingIntent)
