@@ -32,7 +32,7 @@ public interface VisionItemDao {
     LiveData<List<VisionItem>> getAllVisionItems();
 
     // Synchronous variant required by VisionRepository.getAllVisionItemsSync()
-    // (used by FirestoreSyncService / IncrementalSyncService full-sync path)
+    // (used by FirestoreSyncService)
     @Query("SELECT * FROM vision_items ORDER BY createdAt DESC")
     List<VisionItem> getAllVisionItemsSync();
 
@@ -41,14 +41,6 @@ public interface VisionItemDao {
 
     @Query("DELETE FROM vision_items WHERE id = :id")
     void deleteById(int id);
-
-    // --- Change tracking for incremental sync (IncrementalSyncService) ---
-
-    @Query("SELECT * FROM vision_items WHERE updatedAt > :timestamp ORDER BY updatedAt ASC")
-    List<VisionItem> getModifiedSince(long timestamp);
-
-    @Query("SELECT id FROM vision_items WHERE updatedAt > :timestamp")
-    List<Integer> getModifiedIds(long timestamp);
 
     @Query("SELECT * FROM vision_items ORDER BY createdAt DESC LIMIT :limit")
     List<VisionItem> getRecentItems(int limit);

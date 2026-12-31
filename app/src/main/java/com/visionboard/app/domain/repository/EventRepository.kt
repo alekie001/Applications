@@ -48,15 +48,6 @@ class EventRepository @Inject constructor(
         eventDao.deleteById(id)
     }
 
-    // Change tracking methods for incremental sync
-    suspend fun getModifiedSince(timestamp: Long): List<Event> = withContext(Dispatchers.IO) {
-        eventDao.getModifiedSince(timestamp)
-    }
-
-    suspend fun getModifiedIds(timestamp: Long): List<Int> = withContext(Dispatchers.IO) {
-        eventDao.getModifiedIds(timestamp)
-    }
-
     suspend fun getRecentEvents(limit: Int): List<Event> = withContext(Dispatchers.IO) {
         eventDao.getRecentEvents(limit)
     }

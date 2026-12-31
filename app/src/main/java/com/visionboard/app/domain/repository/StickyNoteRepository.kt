@@ -44,15 +44,6 @@ class StickyNoteRepository @Inject constructor(
         stickyNoteDao.deleteById(id)
     }
 
-    // Change tracking methods for incremental sync
-    suspend fun getModifiedSince(timestamp: Long): List<StickyNote> = withContext(Dispatchers.IO) {
-        stickyNoteDao.getModifiedSince(timestamp)
-    }
-
-    suspend fun getModifiedIds(timestamp: Long): List<Int> = withContext(Dispatchers.IO) {
-        stickyNoteDao.getModifiedIds(timestamp)
-    }
-
     suspend fun getRecentNotes(limit: Int): List<StickyNote> = withContext(Dispatchers.IO) {
         stickyNoteDao.getRecentNotes(limit)
     }
