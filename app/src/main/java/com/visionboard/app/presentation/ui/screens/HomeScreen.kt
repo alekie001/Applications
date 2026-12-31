@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Newspaper
 import androidx.compose.material.icons.filled.Notes
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -33,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.visionboard.app.data.remote.Quote
 import com.visionboard.app.presentation.navigation.Screen
 import com.visionboard.app.presentation.ui.components.*
 import com.visionboard.app.presentation.ui.home.eventSummary
@@ -68,6 +70,9 @@ fun HomeScreen(viewModel: HomeViewModel, onOpen: (Screen) -> Unit = {}) {
     val user by viewModel.user.observeAsState()
     val name = user?.name.orEmpty()
 
+    // The app can stay open past midnight.
+    LaunchedEffect(Unit) { viewModel.refreshQuote() }
+
     val now = System.currentTimeMillis()
     val next = events.filter { !it.isCompleted && it.eventTime >= now }.minByOrNull { it.eventTime }
     val previews = listOf(
@@ -87,7 +92,7 @@ fun HomeScreen(viewModel: HomeViewModel, onOpen: (Screen) -> Unit = {}) {
             modifier = Modifier.fillMaxSize().padding(bottom = 60.dp),
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
-            item { Hero(name, viewModel.dailyQuote, viewModel.dailyQuoteAuthor) { onOpen(Screen.Vision) } }
+            item { Hero(name, viewModel.quote) { onOpen(Screen.Vision) } }
 
             item {
                 SectionLabel("Daily Bible verse")
@@ -104,7 +109,19 @@ fun HomeScreen(viewModel: HomeViewModel, onOpen: (Screen) -> Unit = {}) {
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     row.forEach { preview ->
-                        PreviewCard(preview, Modifier.weight(1f), onOpen = { onOpen(preview.screen) }) {
+                        // Events shares its place with Updates, half each.
+                        if (preview.screen == Screen.Events) {
+                            Row(
+                                modifier = Modifier.weight(1f).height(IntrinsicSize.Max),
+                                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                val half = Modifier.weight(1f).fillMaxHeight()
+                                HalfCard(Preview(Screen.Events, "My events", preview.summary, "Open",
+                                    Icons.Default.DateRange, GreenTint, Ink), half) { onOpen(Screen.Events) }
+                                HalfCard(Preview(Screen.Updates, "Updates", "Tech news and events near you.", "Open",
+                                    Icons.Default.Newspaper, GreenWash, Ink), half) { onOpen(Screen.Updates) }
+                            }
+                        } else PreviewCard(preview, Modifier.weight(1f), onOpen = { onOpen(preview.screen) }) {
                             if (preview.screen == Screen.Vision && visions.isNotEmpty()) {
                                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     items(visions.take(3)) { vision ->
@@ -124,7 +141,7 @@ fun HomeScreen(viewModel: HomeViewModel, onOpen: (Screen) -> Unit = {}) {
 }
 
 @Composable
-private fun Hero(name: String, quote: String, author: String, onStart: () -> Unit) {
+private fun Hero(name: String, quote: Quote, onStart: () -> Unit) {
     val calendar = Calendar.getInstance()
     // The sprout bobs gently.
     val bob by rememberInfiniteTransition(label = "sprout").animateFloat(
@@ -163,8 +180,9 @@ private fun Hero(name: String, quote: String, author: String, onStart: () -> Uni
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Text("TODAY'S MOTIVATION", style = MaterialTheme.typography.labelSmall, color = GreenTint)
-                Text(quote, style = MaterialTheme.typography.titleMedium, color = White)
-                Text("— $author", style = MaterialTheme.typography.labelSmall, color = GreenTint)
+                Text(quote.text, style = MaterialTheme.typography.titleMedium, color = White)
+                val source = if (quote.fromWeb) " · via ZenQuotes.io" else ""
+                Text("— ${quote.author}$source", style = MaterialTheme.typography.labelSmall, color = GreenTint)
             }
             // A white disc keeps the green mascot visible on the green hero.
             Box(
@@ -210,6 +228,27 @@ private fun PreviewCard(preview: Preview, modifier: Modifier, onOpen: () -> Unit
             content = if (onDark) GreenDeep else White,
             onClick = onOpen
         )
+    }
+}
+
+/** A narrow preview, for two side by side. */
+@Composable
+private fun HalfCard(preview: Preview, modifier: Modifier, onOpen: () -> Unit) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(24.dp))
+            .background(preview.background)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Box(Modifier.size(44.dp).background(White, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(preview.icon, contentDescription = null, tint = GreenDark)
+        }
+        Text(preview.title, style = MaterialTheme.typography.titleMedium, color = preview.content)
+        Text(preview.summary, style = MaterialTheme.typography.bodyMedium, color = preview.content)
+        // Pushes both buttons to the bottom so they line up.
+        Spacer(Modifier.weight(1f))
+        BouncyButton(preview.button, background = GreenDeep, content = White, onClick = onOpen)
     }
 }
 

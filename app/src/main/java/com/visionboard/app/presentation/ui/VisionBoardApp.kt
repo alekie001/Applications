@@ -23,6 +23,7 @@ import androidx.navigation.compose.rememberNavController
 import com.visionboard.app.presentation.navigation.BottomNavigation
 import com.visionboard.app.presentation.navigation.NavGraph
 import com.visionboard.app.presentation.navigation.Screen
+import com.visionboard.app.presentation.navigation.openRoute
 import com.visionboard.app.presentation.ui.theme.VisionBoardTheme
 import com.visionboard.app.presentation.ui.theme.White
 import com.visionboard.app.presentation.ui.theme.BrandGreen
@@ -81,15 +82,7 @@ fun VisionBoardApp() {
                 BottomNavigation(
                     currentRoute = currentRoute,
                     modifier = Modifier.align(Alignment.BottomCenter),
-                    onNavigate = { route ->
-                        navController.navigate(route) {
-                            popUpTo(navController.graph.startDestinationId) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    }
+                    onNavigate = navController::openRoute
                 )
             }
         } else {
