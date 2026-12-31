@@ -3,6 +3,7 @@ package com.visionboard.app.data.remote
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.UserProfileChangeRequest
 import com.visionboard.app.domain.account.AccountDeletion
 import com.visionboard.app.models.User
 import kotlinx.coroutines.tasks.await
@@ -49,6 +50,14 @@ class FirebaseAuthService @Inject constructor() {
         Result.failure(e)
     }
     
+    suspend fun updateName(name: String): Result<Unit> = try {
+        val change = UserProfileChangeRequest.Builder().setDisplayName(name).build()
+        firebaseAuth.currentUser!!.updateProfile(change).await()
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
     suspend fun resetPassword(email: String): Result<Unit> = try {
         firebaseAuth.sendPasswordResetEmail(email).await()
         Result.success(Unit)

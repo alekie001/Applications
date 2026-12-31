@@ -17,9 +17,9 @@ import androidx.compose.ui.unit.dp
 import com.visionboard.app.data.local.BoardBackground
 import com.visionboard.app.data.local.BoardBackgroundStore
 import com.visionboard.app.presentation.ui.components.AddVisionItemDialog
-import com.visionboard.app.presentation.ui.theme.DeepDark
-import com.visionboard.app.presentation.ui.theme.Gold
-import com.visionboard.app.presentation.ui.theme.TextPrimary
+import com.visionboard.app.presentation.ui.theme.White
+import com.visionboard.app.presentation.ui.theme.BrandGreen
+import com.visionboard.app.presentation.ui.theme.Ink
 import com.visionboard.app.presentation.ui.vision.BackgroundPicker
 import com.visionboard.app.presentation.ui.vision.BoardBackdrop
 import com.visionboard.app.presentation.ui.vision.VisionCollage
@@ -39,7 +39,7 @@ fun VisionScreen(viewModel: VisionViewModel) {
 
     // Keep the header readable on light colours; images are dimmed so light text works there.
     val topColor = (background as? BoardBackground.Colors)?.let { Color(it.top) }
-    val headerColor = if (topColor != null && topColor.luminance() > 0.4f) DeepDark else TextPrimary
+    val headerColor = if (topColor != null && topColor.luminance() > 0.4f) Ink else White
 
     Box(modifier = Modifier.fillMaxSize()) {
         BoardBackdrop(background, Modifier.fillMaxSize())
@@ -74,7 +74,7 @@ fun VisionScreen(viewModel: VisionViewModel) {
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = 20.dp, bottom = 70.dp),
-            containerColor = Gold,
+            containerColor = BrandGreen,
             contentColor = MaterialTheme.colorScheme.background
         ) {
             Icon(Icons.Default.Add, contentDescription = "Add Vision")

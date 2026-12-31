@@ -1,5 +1,10 @@
 package com.visionboard.app.presentation.ui.vision
 
+import com.visionboard.app.presentation.ui.theme.BrandGreen
+import com.visionboard.app.presentation.ui.theme.GreenDark
+import com.visionboard.app.presentation.ui.theme.GreenDeep
+import com.visionboard.app.presentation.ui.theme.GreenForest
+import com.visionboard.app.presentation.ui.theme.Ink
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -40,8 +45,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlin.math.roundToInt
 
-private val RibbonColors = listOf(Color(0xFFE0654F), Color(0xFFE08A4B), Color(0xFF4F74B3))
-private val TileColors = listOf(Color(0xFF2C3E6B), Color(0xFF6B4A7E), Color(0xFF2F6F73), Color(0xFF8A5145))
+private val RibbonColors = listOf(GreenDeep, GreenDark, Ink)
+private val TileColors = listOf(GreenDark, BrandGreen, GreenDeep, GreenForest)
 
 /** A square stood on its corner, with rounded points. */
 private val DiamondShape = GenericShape { size, _ ->

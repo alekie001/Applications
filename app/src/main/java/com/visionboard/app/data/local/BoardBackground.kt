@@ -15,7 +15,7 @@ sealed class BoardBackground {
     }
 
     companion object {
-        val Default = Colors(0xFF1A1A2E, 0xFF0F3460)
+        val Default = Colors(0xFF43B02A, 0xFF1E6B12)
 
         fun decode(text: String?): BoardBackground {
             val (kind, value) = text?.split('|', limit = 2)?.takeIf { it.size == 2 } ?: return Default

@@ -19,7 +19,7 @@ import com.visionboard.app.models.VisionItem;
         User.class }, version = AppDatabase.VERSION)
 public abstract class AppDatabase extends RoomDatabase {
 
-    static final int VERSION = 2;
+    static final int VERSION = 3;
 
     private static AppDatabase instance;
 
@@ -47,9 +47,18 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    // Migration 2 -> 3: notes can be archived.
+    static final Migration MIGRATION_2_3 = new Migration(2, 3) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            database.execSQL(
+                    "ALTER TABLE `sticky_notes` ADD COLUMN `archived` INTEGER NOT NULL DEFAULT 0");
+        }
+    };
+
     // Add one entry for every version bump. There is deliberately no destructive
     // fallback: a missing migration must fail loudly, never erase the user's data.
-    static final Migration[] MIGRATIONS = { MIGRATION_1_2 };
+    static final Migration[] MIGRATIONS = { MIGRATION_1_2, MIGRATION_2_3 };
 
     public static synchronized AppDatabase getInstance(Context context) {
         if (instance == null) {

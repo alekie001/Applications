@@ -7,6 +7,7 @@ import androidx.work.NetworkType;
 import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 
+import com.visionboard.app.notifications.ReminderSchedulerKt;
 import com.visionboard.app.notifications.VisionBoardMessagingService;
 import com.visionboard.app.utils.NotificationHelper;
 import com.visionboard.app.utils.PreferenceManager;
@@ -33,6 +34,9 @@ public class VisionBoardApplication extends Application {
         VisionBoardMessagingService.subscribeToEventReminders();
         VisionBoardMessagingService.subscribeToVisionUpdates();
         VisionBoardMessagingService.subscribeToSyncStatus();
+
+        // A restored backup has events but no alarms
+        ReminderSchedulerKt.restoreReminders(this);
 
         // Initialize shared preferences and check if this is first launch
         PreferenceManager preferenceManager = new PreferenceManager(this);

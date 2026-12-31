@@ -2,30 +2,19 @@ package com.visionboard.app.presentation.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Primary Colors
-val Gold = Color(0xFFC9A84C)
-val GoldLight = Color(0xFFF0D98A)
-val GoldPale = Color(0xFFFBF4E3)
+// Safaricom green and white
+val BrandGreen = Color(0xFF43B02A)
+val GreenDark = Color(0xFF2A7A1A)   // small text and icons on white, for contrast
+val GreenDeep = Color(0xFF1E6B12)
+val GreenSoft = Color(0xFF8FD17C)
+val GreenTint = Color(0xFFDDF2D6)
+val GreenWash = Color(0xFFF2FAEF)
+val GreenLine = Color(0xFFC4E5BA)
+val GreenLeaf = Color(0xFF6CC255)
+val GreenForest = Color(0xFF3C8D5A)
+val ErrorRed = Color(0xFFC62828)
+val White = Color(0xFFFFFFFF)
 
-// Background Colors
-val DeepDark = Color(0xFF1A1A2E)
-val DeepDark2 = Color(0xFF16213E)
-val SurfaceBlue = Color(0xFF0F3460)
-
-// Text Colors
-val TextPrimary = Color(0xFFF0ECE3)
-val TextMuted = Color(0xFF8D8878)  // rgba(240, 236, 227, 0.55)
-
-// Card Background
-val CardBackground = Color(0x12FFFFFF)  // rgba(255, 255, 255, 0.07)
-
-// Accent Colors
-val Success = Color(0xFF4ECBA0)
-val Warning = Color(0xFFF5E870)
-val Info = Color(0xFF85C8F5)
-
-// Note Colors
-val NoteYellow = Color(0xFFF5E870)
-val NoteMint = Color(0xFF85E8C0)
-val NotePink = Color(0xFFF5A0C0)
-val NoteBlue = Color(0xFF85C8F5)
+// Text
+val Ink = Color(0xFF14301A)
+val InkMuted = Color(0xFF5F7562)

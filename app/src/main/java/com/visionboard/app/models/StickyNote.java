@@ -16,6 +16,7 @@ public class StickyNote implements Serializable {
     public String color; // Hex color code
     public int xPosition; // For positioning on canvas
     public int yPosition;
+    public boolean archived;
     public long createdAt;
     public long updatedAt;
     

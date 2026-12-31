@@ -72,7 +72,7 @@ fun NavGraph(
 
             composable(Screen.Home.route) {
                 val viewModel: HomeViewModel = hiltViewModel()
-                HomeScreen(viewModel = viewModel)
+                HomeScreen(viewModel = viewModel, onOpen = navController::openPage)
             }
 
             composable(
@@ -102,7 +102,7 @@ fun NavGraph(
                 )
             ) {
                 val viewModel: NotesViewModel = hiltViewModel()
-                NotesScreen(viewModel = viewModel)
+                NotesScreen(viewModel = viewModel, onSettingsClick = { navController.openPage(Screen.Settings) })
             }
 
             composable(
@@ -153,4 +153,11 @@ fun NavGraph(
             }
         }
     }
+}
+
+/** Switches pages the way the bottom bar does, so Back returns to Home. */
+fun NavHostController.openPage(screen: Screen) = navigate(screen.route) {
+    popUpTo(graph.startDestinationId) { saveState = true }
+    launchSingleTop = true
+    restoreState = true
 }

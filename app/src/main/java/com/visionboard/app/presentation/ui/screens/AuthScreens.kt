@@ -1,5 +1,6 @@
 package com.visionboard.app.presentation.ui.screens
 
+import com.visionboard.app.presentation.ui.theme.ErrorRed
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -15,10 +16,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import com.visionboard.app.presentation.ui.theme.Gold
-import com.visionboard.app.presentation.ui.theme.TextMuted
-import com.visionboard.app.presentation.ui.theme.TextPrimary
-import com.visionboard.app.presentation.ui.theme.DeepDark
+import com.visionboard.app.presentation.ui.theme.GreenDark
+import com.visionboard.app.presentation.ui.theme.BrandGreen
+import com.visionboard.app.presentation.ui.theme.InkMuted
+import com.visionboard.app.presentation.ui.theme.Ink
+import com.visionboard.app.presentation.ui.theme.White
 import com.visionboard.app.presentation.viewmodel.AuthViewModel
 
 @Composable
@@ -44,7 +46,7 @@ fun LoginScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(DeepDark)
+            .background(White)
     ) {
         Column(
             modifier = Modifier
@@ -58,12 +60,12 @@ fun LoginScreen(
             Text(
                 text = "VisionBoard+",
                 style = MaterialTheme.typography.headlineMedium,
-                color = Gold
+                color = BrandGreen
             )
             Text(
                 text = "Manifest Your Dreams",
                 style = MaterialTheme.typography.bodyMedium,
-                color = TextMuted
+                color = InkMuted
             )
             
             Spacer(modifier = Modifier.height(24.dp))
@@ -95,7 +97,7 @@ fun LoginScreen(
             if (errorMessage != null) {
                 Text(
                     text = errorMessage,
-                    color = Color(0xFFFF6B6B),
+                    color = ErrorRed,
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -107,10 +109,10 @@ fun LoginScreen(
                     .fillMaxWidth()
                     .height(48.dp),
                 enabled = email.isNotEmpty() && password.isNotEmpty() && !isLoading,
-                colors = ButtonDefaults.buttonColors(containerColor = Gold)
+                colors = ButtonDefaults.buttonColors(containerColor = BrandGreen)
             ) {
                 if (isLoading) {
-                    CircularProgressIndicator(color = DeepDark, modifier = Modifier.size(20.dp))
+                    CircularProgressIndicator(color = White, modifier = Modifier.size(20.dp))
                 } else {
                     Text("Sign In")
                 }
@@ -133,9 +135,9 @@ fun LoginScreen(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Don't have an account? ", color = TextMuted)
+                Text("Don't have an account? ", color = InkMuted)
                 TextButton(onClick = onSignUpClick, enabled = !isLoading) {
-                    Text("Sign Up", color = Gold)
+                    Text("Sign Up", color = GreenDark)
                 }
             }
 
@@ -146,7 +148,7 @@ fun LoginScreen(
                 onClick = onGuestClick,
                 enabled = !isLoading
             ) {
-                Text("Continue without an account", color = TextMuted)
+                Text("Continue without an account", color = InkMuted)
             }
         }
     }
@@ -173,7 +175,7 @@ fun SignUpScreen(viewModel: AuthViewModel, onSignInClick: () -> Unit = {}) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(DeepDark)
+            .background(White)
     ) {
         Column(
             modifier = Modifier
@@ -189,12 +191,12 @@ fun SignUpScreen(viewModel: AuthViewModel, onSignInClick: () -> Unit = {}) {
             Text(
                 text = "Create Account",
                 style = MaterialTheme.typography.headlineSmall,
-                color = TextPrimary
+                color = Ink
             )
             Text(
                 text = "Start manifesting your dreams",
                 style = MaterialTheme.typography.bodyMedium,
-                color = TextMuted
+                color = InkMuted
             )
             
             Spacer(modifier = Modifier.height(24.dp))
@@ -248,7 +250,7 @@ fun SignUpScreen(viewModel: AuthViewModel, onSignInClick: () -> Unit = {}) {
             if (errorMessage != null) {
                 Text(
                     text = errorMessage,
-                    color = Color(0xFFFF6B6B),
+                    color = ErrorRed,
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -261,10 +263,10 @@ fun SignUpScreen(viewModel: AuthViewModel, onSignInClick: () -> Unit = {}) {
                     .height(48.dp),
                 enabled = email.isNotEmpty() && password.isNotEmpty() && 
                          confirmPassword.isNotEmpty() && password == confirmPassword && !isLoading,
-                colors = ButtonDefaults.buttonColors(containerColor = Gold)
+                colors = ButtonDefaults.buttonColors(containerColor = BrandGreen)
             ) {
                 if (isLoading) {
-                    CircularProgressIndicator(color = DeepDark, modifier = Modifier.size(20.dp))
+                    CircularProgressIndicator(color = White, modifier = Modifier.size(20.dp))
                 } else {
                     Text("Create Account")
                 }
@@ -276,9 +278,9 @@ fun SignUpScreen(viewModel: AuthViewModel, onSignInClick: () -> Unit = {}) {
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Already have an account? ", color = TextMuted)
+                Text("Already have an account? ", color = InkMuted)
                 TextButton(onClick = onSignInClick, enabled = !isLoading) {
-                    Text("Sign In", color = Gold)
+                    Text("Sign In", color = GreenDark)
                 }
             }
         }

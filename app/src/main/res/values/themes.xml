@@ -1,8 +1,16 @@
 <resources>
     <!-- Compose draws the UI. This only styles the window shown before the first frame. -->
-    <style name="Theme.VisionBoard" parent="Theme.Material3.Dark.NoActionBar">
+    <style name="Theme.VisionBoard" parent="Theme.Material3.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
         <item name="android:statusBarColor">@color/window_background</item>
+        <item name="android:windowLightStatusBar">true</item>
         <item name="android:navigationBarColor">@color/window_background</item>
+        <item name="android:datePickerDialogTheme">@style/Theme.VisionBoard.Picker</item>
+        <item name="android:timePickerDialogTheme">@style/Theme.VisionBoard.Picker</item>
+    </style>
+
+    <!-- Date and time pickers are platform dialogs and take their colours from here. -->
+    <style name="Theme.VisionBoard.Picker" parent="android:Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorAccent">@color/brand_green_dark</item>
     </style>
 </resources>

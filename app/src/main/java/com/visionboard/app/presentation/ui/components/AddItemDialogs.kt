@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.visionboard.app.models.StickyNote
 import com.visionboard.app.data.local.ImageStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -66,8 +67,8 @@ fun AddVisionItemDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = DeepDark2,
-        title = { Text("Add Vision Item", color = TextPrimary) },
+        containerColor = White,
+        title = { Text("Add Vision Item", color = Ink) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
@@ -98,8 +99,8 @@ fun AddVisionItemDialog(
                         .fillMaxWidth()
                         .height(140.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(CardBackground)
-                        .border(0.5.dp, Gold.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
+                        .background(GreenWash)
+                        .border(0.5.dp, BrandGreen.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
                         .clickable { imagePickerLauncher.launch("image/*") },
                     contentAlignment = Alignment.Center
                 ) {
@@ -118,12 +119,12 @@ fun AddVisionItemDialog(
                             Icon(
                                 imageVector = Icons.Default.AddPhotoAlternate,
                                 contentDescription = null,
-                                tint = Gold.copy(alpha = 0.7f)
+                                tint = BrandGreen.copy(alpha = 0.7f)
                             )
                             Text(
                                 "Tap to add an image",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = TextMuted
+                                color = InkMuted
                             )
                         }
                     }
@@ -154,12 +155,12 @@ fun AddVisionItemDialog(
                     }
                 }
             }) {
-                Text("Save", color = Gold)
+                Text("Save", color = GreenDark)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = TextMuted)
+                Text("Cancel", color = InkMuted)
             }
         }
     )
@@ -208,8 +209,8 @@ fun AddEventDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = DeepDark2,
-        title = { Text("Add Event", color = TextPrimary) },
+        containerColor = White,
+        title = { Text("Add Event", color = Ink) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
@@ -251,12 +252,12 @@ fun AddEventDialog(
                     onSave(title.trim(), description.trim(), selectedMillis, 15)
                 }
             }) {
-                Text("Save", color = Gold)
+                Text("Save", color = GreenDark)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = TextMuted)
+                Text("Cancel", color = InkMuted)
             }
         }
     )
@@ -265,23 +266,26 @@ fun AddEventDialog(
 @Composable
 fun AddStickyNoteDialog(
     onDismiss: () -> Unit,
-    onSave: (content: String, color: String) -> Unit
+    onSave: (content: String, color: String) -> Unit,
+    note: StickyNote? = null,
+    onArchive: () -> Unit = {},
+    onDelete: () -> Unit = {}
 ) {
-    var content by remember { mutableStateOf("") }
+    var content by remember { mutableStateOf(note?.content.orEmpty()) }
     var contentError by remember { mutableStateOf(false) }
 
     val colorOptions = listOf(
-        "#F5E870" to NoteYellow,
-        "#85E8C0" to NoteMint,
-        "#F5A0C0" to NotePink,
-        "#85C8F5" to NoteBlue
+        "#DDF2D6" to GreenTint,
+        "#8FD17C" to GreenSoft,
+        "#43B02A" to BrandGreen,
+        "#FFFFFF" to White
     )
-    var selectedColorHex by remember { mutableStateOf(colorOptions.first().first) }
+    var selectedColorHex by remember { mutableStateOf(note?.color ?: colorOptions.first().first) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = DeepDark2,
-        title = { Text("Add Sticky Note", color = TextPrimary) },
+        containerColor = White,
+        title = { Text(if (note == null) "Add Sticky Note" else "Edit Note", color = Ink) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
@@ -290,7 +294,7 @@ fun AddStickyNoteDialog(
                         content = it
                         if (contentError) contentError = false
                     },
-                    label = { Text("Note") },
+                    label = { Text("Note (first line is the title)") },
                     isError = contentError,
                     supportingText = {
                         if (contentError) Text("Note cannot be empty")
@@ -303,7 +307,7 @@ fun AddStickyNoteDialog(
                 Text(
                     "Color",
                     style = MaterialTheme.typography.labelSmall,
-                    color = TextMuted
+                    color = InkMuted
                 )
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -318,11 +322,21 @@ fun AddStickyNoteDialog(
                                 .background(color)
                                 .border(
                                     width = if (isSelected) 3.dp else 0.dp,
-                                    color = if (isSelected) Gold else Color.Transparent,
+                                    color = if (isSelected) BrandGreen else Color.Transparent,
                                     shape = CircleShape
                                 )
                                 .clickable { selectedColorHex = hex }
                         )
+                    }
+                }
+                if (note != null) {
+                    Row {
+                        TextButton(onClick = onArchive) {
+                            Text(if (note.archived) "Unarchive" else "Archive", color = GreenDark)
+                        }
+                        TextButton(onClick = onDelete) {
+                            Text("Delete", color = MaterialTheme.colorScheme.error)
+                        }
                     }
                 }
             }
@@ -335,12 +349,12 @@ fun AddStickyNoteDialog(
                     onSave(content.trim(), selectedColorHex)
                 }
             }) {
-                Text("Save", color = Gold)
+                Text("Save", color = GreenDark)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = TextMuted)
+                Text("Cancel", color = InkMuted)
             }
         }
     )

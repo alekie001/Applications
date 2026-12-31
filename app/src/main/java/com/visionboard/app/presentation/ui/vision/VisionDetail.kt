@@ -19,7 +19,7 @@ import com.visionboard.app.presentation.ui.theme.*
 @Composable
 fun VisionDetail(item: VisionItem, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(24.dp), color = DeepDark2) {
+        Surface(shape = RoundedCornerShape(24.dp), color = White) {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -32,12 +32,12 @@ fun VisionDetail(item: VisionItem, onDismiss: () -> Unit) {
                         modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp).clip(RoundedCornerShape(16.dp))
                     )
                 }
-                Text(item.title, style = MaterialTheme.typography.titleLarge, color = TextPrimary)
+                Text(item.title, style = MaterialTheme.typography.titleLarge, color = Ink)
                 if (item.description.isNotEmpty()) {
-                    Text(item.description, style = MaterialTheme.typography.bodyMedium, color = TextMuted)
+                    Text(item.description, style = MaterialTheme.typography.bodyMedium, color = InkMuted)
                 }
                 TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) {
-                    Text("Close", color = Gold)
+                    Text("Close", color = GreenDark)
                 }
             }
         }
