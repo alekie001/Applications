@@ -19,3 +19,8 @@ local.properties
 /.idea/deploymentTargetSelector.xml
 /.idea/deploymentTargetDropDown.xml
 /.idea/inspectionProfiles
+
+# Release signing
+keystore.properties
+*.jks
+*.keystore

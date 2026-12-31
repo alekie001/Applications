@@ -1,10 +1,11 @@
 package com.visionboard.app.presentation.ui.vision
 
+import com.visionboard.app.presentation.ui.theme.InkOnLight
+import com.visionboard.app.presentation.ui.theme.White
 import com.visionboard.app.presentation.ui.theme.BrandGreen
 import com.visionboard.app.presentation.ui.theme.GreenDark
 import com.visionboard.app.presentation.ui.theme.GreenDeep
 import com.visionboard.app.presentation.ui.theme.GreenForest
-import com.visionboard.app.presentation.ui.theme.Ink
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -45,7 +46,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlin.math.roundToInt
 
-private val RibbonColors = listOf(GreenDeep, GreenDark, Ink)
+private val RibbonColors = listOf(GreenDeep, GreenDark, InkOnLight)
 private val TileColors = listOf(GreenDark, BrandGreen, GreenDeep, GreenForest)
 
 /** A square stood on its corner, with rounded points. */
@@ -73,7 +74,8 @@ fun VisionCollage(
     items: List<VisionItem>,
     onItemClick: (VisionItem) -> Unit,
     onAddClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    emptyColor: Color = White
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val width = maxWidth
@@ -111,7 +113,7 @@ fun VisionCollage(
 
         Box(modifier = Modifier.fillMaxSize().verticalScroll(scroll)) {
             Box(modifier = Modifier.fillMaxWidth().height(contentHeight)) {
-                Arrows(rows, size, topPadding, Modifier.matchParentSize())
+                Arrows(rows, size, topPadding, emptyColor, Modifier.matchParentSize())
 
                 slots.forEachIndexed { index, slot ->
                     val item = items.getOrNull(index)
@@ -132,10 +134,11 @@ fun VisionCollage(
                             Diamond(
                                 item = item,
                                 tileColor = TileColors[index % TileColors.size],
+                                emptyColor = emptyColor,
                                 onClick = { if (item != null) onItemClick(item) else onAddClick() }
                             )
                             if (item != null) {
-                                Ribbon(item.title, RibbonColors[index % RibbonColors.size], size)
+                                Ribbon(if (item.achieved) "✓ ${item.title}" else item.title.orEmpty(), RibbonColors[index % RibbonColors.size], size)
                             }
                         }
                     }
@@ -146,14 +149,14 @@ fun VisionCollage(
 }
 
 @Composable
-private fun Diamond(item: VisionItem?, tileColor: Color, onClick: () -> Unit) {
+private fun Diamond(item: VisionItem?, tileColor: Color, emptyColor: Color, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
             .padding(5.dp)
             .clip(DiamondShape)
-            .background(if (item != null) tileColor else Color.White.copy(alpha = 0.14f))
-            .border(3.dp, Color.White.copy(alpha = if (item != null) 1f else 0.6f), DiamondShape)
+            .background(if (item != null) tileColor else emptyColor.copy(alpha = 0.14f))
+            .border(3.dp, if (item != null) Color.White else emptyColor.copy(alpha = 0.6f), DiamondShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -161,13 +164,13 @@ private fun Diamond(item: VisionItem?, tileColor: Color, onClick: () -> Unit) {
             Icon(
                 imageVector = Icons.Default.Add,
                 contentDescription = "Add a vision",
-                tint = Color.White,
+                tint = emptyColor,
                 modifier = Modifier.size(32.dp)
             )
-        } else if (item.imagePath.isNotEmpty()) {
+        } else if (!item.imagePath.isNullOrEmpty()) {
             AsyncImage(
                 model = item.imagePath,
-                contentDescription = item.title,
+                contentDescription = null, // The ribbon says the title.
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().padding(3.dp).clip(DiamondShape)
             )
@@ -195,7 +198,7 @@ private fun BoxScope.Ribbon(title: String, color: Color, diamond: Dp) {
 
 /** Dotted curves in the gaps beside the narrow rows, alternating sides. */
 @Composable
-private fun Arrows(rows: Int, diamond: Dp, topPadding: Dp, modifier: Modifier) {
+private fun Arrows(rows: Int, diamond: Dp, topPadding: Dp, tint: Color, modifier: Modifier) {
     Canvas(modifier = modifier) {
         val d = diamond.toPx()
         val stroke = Stroke(
@@ -203,7 +206,7 @@ private fun Arrows(rows: Int, diamond: Dp, topPadding: Dp, modifier: Modifier) {
             cap = StrokeCap.Round,
             pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 5.dp.toPx()))
         )
-        val color = Color.White.copy(alpha = 0.7f)
+        val color = tint.copy(alpha = 0.7f)
         for (row in 2 until rows step 2) {
             val onLeft = (row / 2) % 2 == 1
             val direction = if (onLeft) 1f else -1f

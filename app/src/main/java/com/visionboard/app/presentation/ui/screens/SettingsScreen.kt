@@ -1,21 +1,32 @@
 package com.visionboard.app.presentation.ui.screens
 
-import com.visionboard.app.presentation.ui.theme.ErrorRed
 import android.content.Intent
 import android.provider.Settings
+import android.text.format.DateUtils
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.semantics.Role
+import com.visionboard.app.presentation.ui.home.EsvCredit
+import com.visionboard.app.presentation.util.openPage
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.livedata.observeAsState
@@ -30,6 +41,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.visionboard.app.presentation.lock.AppLock
 import com.visionboard.app.presentation.lock.authenticate
 import com.visionboard.app.presentation.lock.canAuthenticate
+import com.visionboard.app.presentation.lock.hideInRecents
 import com.visionboard.app.utils.PreferenceManager
 import com.visionboard.app.presentation.ui.components.SectionLabel
 import com.visionboard.app.presentation.ui.theme.*
@@ -55,9 +67,14 @@ fun SettingsScreen(
         context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
     }
 
+    val name = viewModel.typedName ?: user?.name.orEmpty()
+    var choosingAppearance by remember { mutableStateOf(false) }
+
+    if (choosingAppearance) AppearanceDialog(onDismiss = { choosingAppearance = false })
+
     if (showProfile) {
-        ProfileDialog(
-            currentName = user?.name.orEmpty(),
+        NameDialog(
+            currentName = name,
             email = user?.email.orEmpty(),
             onSave = {
                 showProfile = false
@@ -68,12 +85,7 @@ fun SettingsScreen(
     }
 
     if (showAbout) {
-        AlertDialog(
-            onDismissRequest = { showAbout = false },
-            title = { Text("VisionBoard+") },
-            text = { Text("Version $version\n\nKeep your visions, events and notes in one place.") },
-            confirmButton = { TextButton(onClick = { showAbout = false }) { Text("Close") } }
-        )
+        AboutDialog(version, onDismiss = { showAbout = false })
     }
 
     if (showBackupInfo) {
@@ -100,6 +112,21 @@ fun SettingsScreen(
         )
     }
 
+    if (viewModel.askToMerge) {
+        AlertDialog(
+            onDismissRequest = { viewModel.answerMerge(false) },
+            title = { Text("Add this phone's items to your account?") },
+            text = {
+                Text(
+                    "The visions, events and notes on this phone were last synced with a different " +
+                        "account. If they are someone else's, choose Don't add."
+                )
+            },
+            confirmButton = { TextButton(onClick = { viewModel.answerMerge(true) }) { Text("Add them") } },
+            dismissButton = { TextButton(onClick = { viewModel.answerMerge(false) }) { Text("Don't add") } }
+        )
+    }
+
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
@@ -120,7 +147,6 @@ fun SettingsScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(bottom = 60.dp)
     ) {
         // Header
         item {
@@ -153,25 +179,20 @@ fun SettingsScreen(
                 SettingsItem(
                     icon = Icons.Default.Person,
                     title = "Sign In",
-                    description = "You're using VisionBoard+ as a guest — sign in to back up and sync your data",
+                    description = "You're using VisionBoard+ as a guest. Sign in to keep your items on all your phones",
                     onClick = onSignInClick
                 )
             }
         } else {
             item {
                 SettingsItem(
-                    icon = Icons.Default.Person,
-                    title = "Profile",
-                    description = "Change the name the app greets you with",
-                    onClick = { showProfile = true }
-                )
-            }
-            
-            item {
-                SettingsItem(
                     icon = Icons.Default.CloudUpload,
                     title = "Sync Data",
-                    description = "Sync your data to the cloud",
+                    description = when {
+                        viewModel.syncNeedsPermission -> "Not syncing: this phone has another account's items. Tap to choose"
+                        viewModel.lastSync == 0L -> "Not synced yet. Photos stay on this phone"
+                        else -> "Last synced ${DateUtils.getRelativeTimeSpanString(viewModel.lastSync)}. Photos stay on this phone"
+                    },
                     onClick = { viewModel.syncNow() }
                 )
             }
@@ -186,7 +207,16 @@ fun SettingsScreen(
             }
         }
         
-        message?.takeIf { isSignedIn }?.let { text ->
+        item {
+            SettingsItem(
+                icon = Icons.Default.Badge,
+                title = "Your name",
+                description = name.ifBlank { "Add a name for the greeting on Home" },
+                onClick = { showProfile = true }
+            )
+        }
+
+        message?.let { text ->
             item {
                 Text(
                     text = text,
@@ -204,6 +234,15 @@ fun SettingsScreen(
         
         item {
             SettingsItem(
+                icon = Icons.Default.Palette,
+                title = "Appearance",
+                description = CurrentAppearance.value.label,
+                onClick = { choosingAppearance = true }
+            )
+        }
+
+        item {
+            SettingsItem(
                 icon = Icons.Default.CloudUpload,
                 title = "Backup & Restore",
                 description = "Back up to your Google account",
@@ -213,6 +252,27 @@ fun SettingsScreen(
         
         item {
             AppLockRow()
+        }
+
+        // Daily notifications
+        item {
+            SwitchItem(
+                icon = Icons.Default.MenuBook,
+                title = "Daily Bible verse",
+                description = "A notification each morning",
+                on = viewModel.verseOn,
+                onToggle = viewModel::toggleVerse
+            )
+        }
+
+        item {
+            SwitchItem(
+                icon = Icons.Default.WbSunny,
+                title = "Daily motivation",
+                description = "A notification around midday",
+                on = viewModel.motivationOn,
+                onToggle = viewModel::toggleMotivation
+            )
         }
 
         item {
@@ -269,7 +329,7 @@ fun SettingsScreen(
 /** Switching the lock either way takes a fingerprint, so only the phone's owner can. */
 @Composable
 private fun AppLockRow() {
-    val activity = LocalContext.current as FragmentActivity
+    val activity = LocalActivity.current as FragmentActivity
     val preferences = remember { PreferenceManager(activity) }
     var on by remember { mutableStateOf(preferences.isAppLockOn) }
     val available = canAuthenticate(activity)
@@ -281,6 +341,7 @@ private fun AppLockRow() {
             preferences.isAppLockOn = on
             // They just proved who they are, so don't ask again straight away.
             AppLock.instance.unlock()
+            hideInRecents(activity, on)
         }
     }
 
@@ -294,8 +355,20 @@ private fun AppLockRow() {
     )
 }
 
+/** A row with a switch. The whole row can be tapped. */
 @Composable
-private fun ProfileDialog(
+private fun SwitchItem(icon: ImageVector, title: String, description: String, on: Boolean, onToggle: () -> Unit) {
+    SettingsItem(
+        icon = icon,
+        title = title,
+        description = description,
+        onClick = onToggle,
+        trailing = { Switch(checked = on, onCheckedChange = { onToggle() }) }
+    )
+}
+
+@Composable
+private fun NameDialog(
     currentName: String,
     email: String,
     onSave: (String) -> Unit,
@@ -304,22 +377,71 @@ private fun ProfileDialog(
     var name by remember(currentName) { mutableStateOf(currentName) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Profile") },
+        title = { Text("Your name") },
         text = {
             Column {
-                Text(email, color = InkMuted)
+                if (email.isNotBlank()) Text(email, color = InkMuted)
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text("Name") },
+                    supportingText = { Text("Leave empty for a greeting without a name") },
                     singleLine = true
                 )
             }
         },
         confirmButton = {
-            TextButton(enabled = name.isNotBlank(), onClick = { onSave(name) }) { Text("Save") }
+            TextButton(onClick = { onSave(name) }) { Text("Save") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@Composable
+private fun AppearanceDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Appearance") },
+        text = {
+            Column {
+                Appearance.entries.forEach { option ->
+                    val chosen = option == CurrentAppearance.value
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .selectable(chosen, role = Role.RadioButton) { CurrentAppearance.change(context, option) },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(selected = chosen, onClick = null)
+                        Text(option.label, color = Ink, modifier = Modifier.padding(start = 12.dp))
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } }
+    )
+}
+
+@Composable
+private fun AboutDialog(version: String, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("VisionBoard+") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text("Version $version\n\nKeep your visions, events and notes in one place.")
+                TextButton(
+                    onClick = { openPage(context, "https://www.flaticon.com/free-icons/bible") },
+                    contentPadding = PaddingValues(0.dp)
+                ) { Text("Bible icons created by Magnific - Flaticon") }
+                Text("Verses marked WEB are from the World English Bible, which is in the public domain.")
+                EsvCredit(Modifier.padding(top = 12.dp))
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
     )
 }
 

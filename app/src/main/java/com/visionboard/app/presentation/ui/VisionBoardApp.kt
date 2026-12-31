@@ -1,11 +1,9 @@
 package com.visionboard.app.presentation.ui
 
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.*
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.lifecycle.compose.LifecycleStartEffect
+import com.visionboard.app.workers.requestSync
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,8 +25,6 @@ import com.visionboard.app.presentation.navigation.NavGraph
 import com.visionboard.app.presentation.navigation.Screen
 import com.visionboard.app.presentation.navigation.openRoute
 import com.visionboard.app.presentation.ui.theme.VisionBoardTheme
-import com.visionboard.app.presentation.ui.theme.White
-import com.visionboard.app.presentation.ui.theme.BrandGreen
 import com.visionboard.app.presentation.viewmodel.AuthViewModel
 import com.visionboard.app.utils.PreferenceManager
 
@@ -37,9 +33,6 @@ fun VisionBoardApp() {
     VisionBoardTheme {
         val authViewModel: AuthViewModel = hiltViewModel()
         val isSignedIn by authViewModel.isSignedIn.observeAsState(initial = false)
-        val authState by authViewModel.authState.observeAsState()
-        // Only the initial auth check replaces the screen; sign-in progress stays on the form.
-        val isLoading = authState == null
 
         // Lets a person use the app locally without an account. Saved, so they are asked only once.
         val context = LocalContext.current
@@ -60,43 +53,39 @@ fun VisionBoardApp() {
             if (isSignedIn) changeGuestMode(false)
         }
 
-        if (isLoading) {
-            // Checking auth status
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(White),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(color = BrandGreen)
-            }
-        } else if (showMainApp) {
-            Box(modifier = Modifier.fillMaxSize()) {
+        // Sync when the app opens, to fetch, and when it closes, to send.
+        LifecycleStartEffect(isSignedIn) {
+            if (isSignedIn) requestSync(context)
+            onStopOrDispose { if (isSignedIn) requestSync(context) }
+        }
+
+        if (showMainApp) {
+            Column(modifier = Modifier.fillMaxSize()) {
                 NavGraph(
                     navController = navController,
                     authViewModel = authViewModel,
                     startDestination = Screen.Home.route,
                     // Keeps lines a comfortable length on tablets.
-                    modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .align(Alignment.CenterHorizontally)
+                        .widthIn(max = 840.dp)
+                        .windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                        ),
                     onSignOutOfGuestMode = { changeGuestMode(false) }
                 )
-                
-                SharedDesignDialog(onAdded = { navController.openPage(Screen.Vision) })
-
-                BottomNavigation(
-                    currentRoute = currentRoute,
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                    onNavigate = navController::openRoute
-                )
+                BottomNavigation(currentRoute = currentRoute, onNavigate = navController::openRoute)
             }
+            SharedDesignDialog(onAdded = { navController.openPage(Screen.Vision) })
         } else {
             NavGraph(
                 navController = navController,
                 authViewModel = authViewModel,
                 startDestination = Screen.Login.route,
+                modifier = Modifier.safeDrawingPadding(),
                 onContinueAsGuest = { changeGuestMode(true) }
             )
         }
     }
 }
-

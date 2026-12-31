@@ -10,3 +10,6 @@ fun stairCount(events: Int): Int = maxOf(events, 4)
 
 fun <T> timesFrom(items: List<T>, dayStart: Long, time: (T) -> Long): List<T> =
     items.filter { time(it) >= dayStart }.sortedBy(time)
+
+fun <T> timesBefore(items: List<T>, dayStart: Long, time: (T) -> Long): List<T> =
+    items.filter { time(it) < dayStart }.sortedBy(time)

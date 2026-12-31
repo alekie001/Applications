@@ -50,7 +50,7 @@ fun UpdatesScreen(viewModel: UpdatesViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
 
-    Column(Modifier.fillMaxSize().background(White).padding(bottom = 60.dp)) {
+    Column(Modifier.fillMaxSize().background(Page)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -61,11 +61,11 @@ fun UpdatesScreen(viewModel: UpdatesViewModel, onBack: () -> Unit) {
             Text("Updates", style = MaterialTheme.typography.headlineSmall, color = Ink, modifier = Modifier.weight(1f))
             if (tab == 0) {
                 IconButton(onClick = viewModel::refresh) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = GreenDark)
+                    Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = Accent)
                 }
             }
         }
-        TabRow(selectedTabIndex = tab, containerColor = White, contentColor = GreenDark) {
+        TabRow(selectedTabIndex = tab, containerColor = Page, contentColor = Accent) {
             listOf("Tech", "Nearby", "Social").forEachIndexed { index, label ->
                 Tab(selected = tab == index, onClick = { tab = index }, text = { Text(label) })
             }
@@ -76,6 +76,7 @@ fun UpdatesScreen(viewModel: UpdatesViewModel, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (tab == 0) {
+                feed("Tech-ish", viewModel.articles) { openPage(context, it) }
                 feed("Hacker News", viewModel.stories) { openPage(context, it) }
                 feed("New on GitHub this week", viewModel.projects) { openPage(context, it) }
             } else if (tab == 1) {
@@ -99,7 +100,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.sites(
 private fun androidx.compose.foundation.lazy.LazyListScope.feed(title: String, feed: Feed, onOpen: (String) -> Unit) {
     item {
         Column {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = GreenDeep)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = Accent)
             if (feed.loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 6.dp), color = BrandGreen)
             if (feed.failed) {
                 Text(

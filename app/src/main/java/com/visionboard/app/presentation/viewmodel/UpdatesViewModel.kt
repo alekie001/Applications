@@ -25,6 +25,8 @@ class UpdatesViewModel @Inject constructor(
     private val cache: UpdatesCache
 ) : ViewModel() {
 
+    var articles by mutableStateOf(Feed(cache.load(ARTICLES)))
+        private set
     var stories by mutableStateOf(Feed(cache.load(STORIES)))
         private set
     var projects by mutableStateOf(Feed(cache.load(PROJECTS)))
@@ -34,8 +36,9 @@ class UpdatesViewModel @Inject constructor(
         refresh()
     }
 
-    /** Fetches both feeds. Each one succeeds or fails on its own. */
+    /** Fetches every feed. Each one succeeds or fails on its own. */
     fun refresh() {
+        if (!articles.loading) load(ARTICLES, remote::techIshArticles, { articles }, { articles = it })
         if (!stories.loading) load(STORIES, remote::topStories, { stories }, { stories = it })
         if (!projects.loading) load(PROJECTS, remote::newProjects, { projects }, { projects = it })
     }
@@ -62,6 +65,7 @@ class UpdatesViewModel @Inject constructor(
     }
 
     private companion object {
+        const val ARTICLES = "articles"
         const val STORIES = "stories"
         const val PROJECTS = "projects"
     }

@@ -3,9 +3,12 @@ package com.visionboard.app.presentation.ui.events
 import com.visionboard.app.presentation.ui.theme.BrandGreen
 import com.visionboard.app.presentation.ui.theme.GreenDark
 import com.visionboard.app.presentation.ui.theme.GreenDeep
+import com.visionboard.app.presentation.ui.theme.GreenForest
 import com.visionboard.app.presentation.ui.theme.GreenLeaf
 import com.visionboard.app.presentation.ui.theme.GreenLine
-import com.visionboard.app.presentation.ui.theme.GreenWash
+import com.visionboard.app.presentation.ui.theme.GreenSoft
+import com.visionboard.app.presentation.ui.theme.LocalAppColors
+import com.visionboard.app.presentation.ui.theme.Page
 import com.visionboard.app.presentation.ui.theme.Ink
 import com.visionboard.app.presentation.ui.theme.InkMuted
 import androidx.compose.foundation.Canvas
@@ -33,7 +36,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,6 +46,7 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 
 private val StepColors = listOf(BrandGreen, GreenDeep, GreenLeaf, GreenDark)
+private val StepColorsOnDark = listOf(BrandGreen, GreenSoft, GreenLeaf, GreenForest)
 private val StepIcons = listOf(Icons.Default.Settings, Icons.Default.Lightbulb, Icons.Default.TrackChanges, Icons.Default.Schedule)
 
 private val RowHeight = 150.dp
@@ -60,10 +63,11 @@ fun EventStairs(
     events: List<Event>,
     onEventClick: (Event) -> Unit,
     onAddClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    fillWithEmptySteps: Boolean = true
 ) {
     val scroll = rememberScrollState()
-    val steps = stairCount(events.size)
+    val steps = if (fillWithEmptySteps) stairCount(events.size) else events.size
     // Step 01 is at the bottom, so start there.
     LaunchedEffect(scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
 
@@ -75,13 +79,15 @@ fun EventStairs(
 
         Box(modifier = Modifier.fillMaxSize().verticalScroll(scroll)) {
             Box(modifier = Modifier.fillMaxWidth().height(height)) {
+                val edge = GreenLine
+                val middle = Page
                 Canvas(modifier = Modifier.matchParentSize()) {
                     for (i in -1 until steps) {
                         val from = Offset(size.width * stairFraction(maxOf(i, 0)) - if (i < 0) 90.dp.toPx() else 0f,
                             centreY(i).toPx())
                         val to = Offset(size.width * stairFraction(i + 1), centreY(i + 1).toPx())
-                        drawLine(GreenLine, from, to, strokeWidth = 18.dp.toPx(), cap = StrokeCap.Round)
-                        drawLine(Color.White, from, to, strokeWidth = 8.dp.toPx(), cap = StrokeCap.Round)
+                        drawLine(edge, from, to, strokeWidth = 18.dp.toPx(), cap = StrokeCap.Round)
+                        drawLine(middle, from, to, strokeWidth = 8.dp.toPx(), cap = StrokeCap.Round)
                     }
                 }
                 repeat(steps) { index ->
@@ -108,7 +114,8 @@ private fun Step(
     centreY: androidx.compose.ui.unit.Dp,
     onClick: () -> Unit
 ) {
-    val color = StepColors[index % StepColors.size]
+    val colors = if (LocalAppColors.current.isDark) StepColorsOnDark else StepColors
+    val color = colors[index % colors.size]
     val textOnRight = stairFraction(index) < 0.5f
 
     // Line and dot from the circle towards the edge with more room.
@@ -153,13 +160,13 @@ private fun Step(
             .size(Disc * 2)
             .shadow(8.dp, CircleShape)
             .clip(CircleShape)
-            .background(Color.White)
+            .background(Page)
             .clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text("STEP", fontSize = 8.sp, color = color)
-        Text("%02d".format(index + 1), fontSize = 20.sp, color = color)
+        Text("STEP", fontSize = 8.sp, color = Ink)
+        Text("%02d".format(index + 1), fontSize = 20.sp, color = Ink)
         Icon(
             imageVector = when {
                 event == null -> Icons.Default.Add

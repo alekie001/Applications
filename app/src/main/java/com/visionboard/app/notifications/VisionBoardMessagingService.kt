@@ -108,8 +108,6 @@ class VisionBoardMessagingService : FirebaseMessagingService() {
     }
     
     override fun onNewToken(token: String) {
-        Log.d(TAG, "Refreshed token: $token")
-        
         // Auto-subscribe to all notification topics when token is refreshed
         subscribeToEventReminders(analyticsLogger)
         subscribeToVisionUpdates(analyticsLogger)
@@ -134,11 +132,6 @@ class VisionBoardMessagingService : FirebaseMessagingService() {
         if (validationResult is NotificationPayloadValidator.ValidationResult.Failure) {
             Log.e(TAG, "Invalid notification payload: ${validationResult.reason}")
             analyticsLogger.logValidationFailure(notificationType, validationResult.reason)
-            // Show error notification so user knows something went wrong
-            notificationService.showGeneralNotification(
-                "Notification Error",
-                "Failed to process notification. Please try again later."
-            )
             return
         }
         

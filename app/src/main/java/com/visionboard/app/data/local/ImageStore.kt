@@ -6,6 +6,7 @@ import android.graphics.Matrix
 import android.media.ExifInterface
 import java.io.File
 import java.io.InputStream
+import java.net.URI
 import java.util.UUID
 
 /** Longest side kept. Enough for a phone screen, and small enough for Google's 25 MB backup limit. */
@@ -41,6 +42,12 @@ object ImageStore {
             throw e
         }
         return file
+    }
+
+    /** Deletes a photo saved here, given its file address. Anything else is ignored. */
+    fun delete(address: String?) {
+        val file = address?.takeIf { it.startsWith("file:") }?.let { runCatching { File(URI(it)) }.getOrNull() }
+        if (file?.extension == "img") file.delete()
     }
 
     /**

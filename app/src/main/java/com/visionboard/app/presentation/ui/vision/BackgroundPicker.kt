@@ -3,7 +3,12 @@ package com.visionboard.app.presentation.ui.vision
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -58,6 +64,12 @@ fun BoardBackdrop(background: BoardBackground, modifier: Modifier = Modifier) {
     }
 }
 
+/** For empty places on the board, readable halfway down a gradient. Images are dimmed, so white works. */
+fun emptyStepColor(background: BoardBackground): Color = when (background) {
+    is BoardBackground.Colors -> readableOn(lerp(Color(background.top), Color(background.bottom), 0.5f))
+    is BoardBackground.Image -> White
+}
+
 private fun gradient(colors: BoardBackground.Colors) =
     Brush.verticalGradient(listOf(Color(colors.top), Color(colors.bottom)))
 
@@ -73,7 +85,7 @@ fun BackgroundPicker(
     var failed by remember { mutableStateOf(false) }
     val colors = current as? BoardBackground.Colors ?: BoardBackground.Default
 
-    val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+    val pickImage = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
         if (uri != null) {
             scope.launch {
                 val path = saveBackgroundImage(context, uri)
@@ -85,7 +97,7 @@ fun BackgroundPicker(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = White,
+        containerColor = Popup,
         title = { Text("Background", color = Ink) },
         text = {
             Column(
@@ -93,8 +105,8 @@ fun BackgroundPicker(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Presets.forEach { preset ->
-                        Swatch(gradient(preset), selected = preset == current, Modifier.weight(1f).aspectRatio(1f)) {
+                    Presets.forEachIndexed { index, preset ->
+                        Swatch("Background ${index + 1}", gradient(preset), selected = preset == current, Modifier.weight(1f).aspectRatio(1f)) {
                             onChange(preset)
                         }
                     }
@@ -105,7 +117,7 @@ fun BackgroundPicker(
                     listOf(true to "Top", false to "Bottom").forEach { (isTop, label) ->
                         val color = Color(if (isTop) colors.top else colors.bottom)
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Swatch(Brush.verticalGradient(listOf(color, color)), editingTop == isTop, Modifier.size(40.dp)) {
+                            Swatch("$label colour", Brush.verticalGradient(listOf(color, color)), editingTop == isTop, Modifier.size(40.dp)) {
                                 editingTop = isTop
                             }
                             Text(label, style = MaterialTheme.typography.labelSmall, color = InkMuted)
@@ -121,8 +133,8 @@ fun BackgroundPicker(
                     }
                 )
 
-                OutlinedButton(onClick = { pickImage.launch("image/*") }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Choose an image", color = GreenDark)
+                OutlinedButton(onClick = { pickImage.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Choose an image", color = Accent)
                 }
                 if (failed) {
                     Text(
@@ -133,18 +145,19 @@ fun BackgroundPicker(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done", color = GreenDark) } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Done", color = Accent) } }
     )
 }
 
 @Composable
-private fun Swatch(brush: Brush, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun Swatch(name: String, brush: Brush, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Box(
         modifier = modifier
             .clip(CircleShape)
             .background(brush)
-            .border(if (selected) 3.dp else 1.dp, if (selected) BrandGreen else Color.White.copy(alpha = 0.4f), CircleShape)
-            .clickable(onClick = onClick)
+            .border(if (selected) 3.dp else 1.dp, if (selected) Ink else GreenLine, CircleShape)
+            .selectable(selected, role = Role.RadioButton, onClick = onClick)
+            .semantics { contentDescription = name }
     )
 }
 
@@ -161,6 +174,7 @@ private fun ColorSliders(key: Any, color: Long, onChange: (Long) -> Unit) {
             android.graphics.Color.colorToHSV(color.toInt(), hsv)
             values = Triple(hsv[0], hsv[1], hsv[2])
         }
+        key
     }
 
     fun update(next: Triple<Float, Float, Float>) {
@@ -180,7 +194,7 @@ private fun ColorSliders(key: Any, color: Long, onChange: (Long) -> Unit) {
 @Composable
 private fun LabeledSlider(label: String, value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit) {
     Text(label, style = MaterialTheme.typography.labelSmall, color = InkMuted)
-    Slider(value = value, onValueChange = onChange, valueRange = range)
+    Slider(value, onChange, Modifier.semantics { contentDescription = label }, valueRange = range)
 }
 
 /** Keeps a private copy of the picked image and removes the one it replaces. */

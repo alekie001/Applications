@@ -5,7 +5,8 @@ import com.visionboard.app.presentation.ui.theme.GreenTint
 import com.visionboard.app.presentation.ui.theme.White
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
@@ -45,9 +46,11 @@ fun BottomNavigation(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(60.dp)
-            .background(White.copy(alpha = 0.95f))
-            .border(0.5.dp, BrandGreen.copy(alpha = 0.2f)),
+            .background(Page)
+            .border(0.5.dp, BrandGreen.copy(alpha = 0.2f))
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+            .navigationBarsPadding()
+            .height(60.dp),
         horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -76,18 +79,18 @@ fun NavigationItem(
         verticalArrangement = Arrangement.Center,
         modifier = Modifier
             .fillMaxHeight()
-            .clickable { onClick() }
+            .selectable(isSelected, role = Role.Tab, onClick = onClick)
             .padding(vertical = 4.dp, horizontal = 4.dp)
     ) {
         Box(
             modifier = Modifier
-                .background(if (isSelected) GreenTint else White, CircleShape)
+                .background(if (isSelected) GreenTint else Page, CircleShape)
                 .padding(horizontal = 14.dp, vertical = 3.dp)
         ) {
             Icon(
                 imageVector = icon,
-                contentDescription = label,
-                tint = if (isSelected) GreenDark else InkMuted,
+                contentDescription = null,
+                tint = if (isSelected) Accent else InkMuted,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -95,8 +98,7 @@ fun NavigationItem(
         Text(
             text = label,
             style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
-            color = if (isSelected) GreenDark else InkMuted,
-            fontSize = androidx.compose.material3.MaterialTheme.typography.labelSmall.fontSize * 0.8f
+            color = if (isSelected) Accent else InkMuted
         )
     }
 }

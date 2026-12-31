@@ -10,7 +10,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FilterList
@@ -29,7 +28,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.visionboard.app.models.StickyNote
-import com.visionboard.app.presentation.ui.components.AddStickyNoteDialog
+import com.visionboard.app.presentation.ui.components.ConfirmDelete
+import com.visionboard.app.presentation.ui.components.NoteEditor
 import com.visionboard.app.presentation.ui.notes.Sprout
 import com.visionboard.app.presentation.ui.notes.matches
 import com.visionboard.app.presentation.ui.notes.noteDate
@@ -44,16 +44,17 @@ fun NotesScreen(viewModel: NotesViewModel, onSettingsClick: () -> Unit = {}) {
     var query by rememberSaveable { mutableStateOf("") }
     var showArchived by rememberSaveable { mutableStateOf(false) }
     var oldestFirst by rememberSaveable { mutableStateOf(false) }
-    var showAddDialog by remember { mutableStateOf(false) }
+    var deleting by rememberSaveable { mutableStateOf(false) }
+    var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var openNoteId by rememberSaveable { mutableStateOf<Int?>(null) }
 
     val newestFirst = notes.filter { it.archived == showArchived && matches(it.content.orEmpty(), query) }
     val featured = newestFirst.firstOrNull()
     val rest = newestFirst.drop(1).let { if (oldestFirst) it.asReversed() else it }
 
-    Box(modifier = Modifier.fillMaxSize().background(White)) {
+    Box(modifier = Modifier.fillMaxSize().background(Page)) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(bottom = 60.dp),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -103,13 +104,13 @@ fun NotesScreen(viewModel: NotesViewModel, onSettingsClick: () -> Unit = {}) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = if (oldestFirst) "Older notes first" else "Recent note",
+                            text = if (oldestFirst) "Older notes first" else "More notes",
                             style = MaterialTheme.typography.titleMedium,
                             color = InkMuted,
                             modifier = Modifier.weight(1f)
                         )
                         IconButton(onClick = { oldestFirst = !oldestFirst }) {
-                            Icon(Icons.Default.FilterList, contentDescription = "Change order", tint = GreenDark)
+                            Icon(Icons.Default.FilterList, contentDescription = "Change order", tint = Accent)
                         }
                     }
                 }
@@ -129,7 +130,7 @@ fun NotesScreen(viewModel: NotesViewModel, onSettingsClick: () -> Unit = {}) {
             shape = CircleShape,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 74.dp)
+                .padding(bottom = 16.dp)
                 .width(160.dp)
                 .height(56.dp)
         ) {
@@ -138,35 +139,41 @@ fun NotesScreen(viewModel: NotesViewModel, onSettingsClick: () -> Unit = {}) {
     }
 
     if (showAddDialog) {
-        AddStickyNoteDialog(
-            onDismiss = { showAddDialog = false },
-            onSave = { content, color ->
-                viewModel.addNote(content, color)
-                showAddDialog = false
-            }
-        )
+        NoteEditor(note = null, onDismiss = { showAddDialog = false }, onSave = { content, color ->
+            viewModel.addNote(content, color)
+            showAddDialog = false
+        })
     }
 
     notes.firstOrNull { it.id == openNoteId }?.let { note ->
-        AddStickyNoteDialog(
-            note = note,
-            onDismiss = { openNoteId = null },
-            onSave = { content, color ->
-                note.content = content
-                note.color = color
-                viewModel.updateNote(note)
-                openNoteId = null
-            },
-            onArchive = {
-                note.archived = !note.archived
-                viewModel.updateNote(note)
-                openNoteId = null
-            },
-            onDelete = {
-                viewModel.deleteNote(note)
-                openNoteId = null
-            }
-        )
+        if (deleting) {
+            ConfirmDelete(
+                what = "“${noteTitle(note.content.orEmpty())}”",
+                onDelete = {
+                    viewModel.deleteNote(note)
+                    deleting = false
+                    openNoteId = null
+                },
+                onDismiss = { deleting = false }
+            )
+        } else {
+            NoteEditor(
+                note = note,
+                onDismiss = { openNoteId = null },
+                onSave = { content, color ->
+                    note.content = content
+                    note.color = color
+                    viewModel.updateNote(note)
+                    openNoteId = null
+                },
+                onArchive = {
+                    note.archived = !note.archived
+                    viewModel.updateNote(note)
+                    openNoteId = null
+                },
+                onDelete = { deleting = true }
+            )
+        }
     }
 }
 
@@ -211,10 +218,10 @@ private fun Tab(label: String, selected: Boolean, onClick: () -> Unit) {
     Text(
         text = label,
         style = MaterialTheme.typography.labelLarge,
-        color = if (selected) White else InkMuted,
+        color = if (selected) OnAccent else InkMuted,
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) BrandGreen else GreenWash)
+            .background(if (selected) Accent else GreenWash)
             .clickable(onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 10.dp)
     )
@@ -267,7 +274,7 @@ private fun NoteCard(note: StickyNote, modifier: Modifier, onClick: () -> Unit) 
         "#8FD17C" -> GreenSoft
         "#43B02A" -> BrandGreen
         "#FFFFFF" -> White
-        else -> GreenTint
+        else -> GreenPale
     }
     Column(
         modifier = modifier
@@ -282,12 +289,11 @@ private fun NoteCard(note: StickyNote, modifier: Modifier, onClick: () -> Unit) 
             Text(
                 noteTitle(note.content.orEmpty()),
                 style = MaterialTheme.typography.labelMedium,
-                color = Ink,
+                color = InkOnLight,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            Icon(Icons.Default.AttachFile, contentDescription = null, tint = Ink, modifier = Modifier.size(16.dp))
         }
         Text(
             text = noteLines(note.content.orEmpty()).joinToString("\n"),

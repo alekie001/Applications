@@ -1,7 +1,6 @@
 package com.visionboard.app.presentation.ui.screens
 
 import android.util.Patterns
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -23,12 +22,11 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -42,14 +40,18 @@ import androidx.compose.ui.unit.sp
 import com.visionboard.app.presentation.ui.auth.LeafHeader
 import com.visionboard.app.presentation.ui.auth.LeafSprig
 import com.visionboard.app.presentation.ui.theme.ErrorRed
+import com.visionboard.app.presentation.ui.theme.InkMuted
+import com.visionboard.app.presentation.ui.theme.LocalAppColors
+import com.visionboard.app.presentation.ui.theme.Page
 import com.visionboard.app.presentation.ui.theme.White
 import com.visionboard.app.presentation.viewmodel.AuthViewModel
 
 // The sign-in screens use a deeper forest green than the rest of the app.
 private val Forest = Color(0xFF41734D)
-private val ForestDeep = Color(0xFF2E5E3B)
-private val Sage = Color(0xFFDAE5DF)
-private val Muted = Color(0xFF636C66)
+private val ForestDeep: Color @Composable get() = LocalAppColors.current.loginText
+private val Sage: Color @Composable get() = LocalAppColors.current.loginField
+
+private fun isEmail(text: String) = Patterns.EMAIL_ADDRESS.matcher(text.trim()).matches()
 
 @Composable
 fun LoginScreen(
@@ -57,14 +59,14 @@ fun LoginScreen(
     onSignUpClick: () -> Unit = {},
     onGuestClick: () -> Unit = {}
 ) {
-    var email by remember { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
     val authState by viewModel.authState.observeAsState()
     val isLoading = authState?.isLoading ?: false
     val errorMessage = authState?.errorMessage
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(White)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Page)) {
         val headerHeight = min(maxHeight * 0.30f, 300.dp)
         // At least a full screen tall, so the button rests near the bottom; taller content scrolls.
         Column(
@@ -80,6 +82,16 @@ fun LoginScreen(
                     Field(email, { email = it }, "Email", Icons.Default.Email, !isLoading, KeyboardType.Email)
                     PasswordField(password, { password = it }, "Password", !isLoading, ImeAction.Done)
                     ErrorText(errorMessage)
+                    authState?.infoMessage?.let {
+                        Text(it, color = ForestDeep, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    TextButton(
+                        onClick = { viewModel.sendPasswordReset(email) },
+                        enabled = !isLoading && isEmail(email),
+                        // It says what to do, so it must be readable while it can't be tapped.
+                        colors = ButtonDefaults.textButtonColors(disabledContentColor = InkMuted),
+                        modifier = Modifier.align(Alignment.End)
+                    ) { Text(if (isEmail(email)) "Forgot password?" else "Forgot password? Type your email first") }
                 }
             }
             Form {
@@ -87,29 +99,14 @@ fun LoginScreen(
                     label = "Log in",
                     enabled = email.isNotEmpty() && password.isNotEmpty() && !isLoading,
                     loading = isLoading
-                ) { viewModel.signInWithEmail(email, password) }
-
-                OrContinueWith()
-                OutlinedButton(
-                    onClick = { /* Implement Google Sign-In */ },
-                    enabled = !isLoading,
-                    shape = CircleShape,
-                    border = BorderStroke(1.dp, Sage),
-                    contentPadding = PaddingValues(0.dp),
-                    modifier = Modifier
-                        .size(48.dp)
-                        .align(Alignment.CenterHorizontally)
-                        .semantics { contentDescription = "Sign in with Google" }
-                ) {
-                    Text("G", color = Color(0xFF1A73E8), fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                }
+                ) { viewModel.signIn(email, password) }
 
                 SwitchRow("Don't have an account?", "Sign up", !isLoading, onSignUpClick)
                 TextButton(
                     onClick = onGuestClick,
                     enabled = !isLoading,
                     modifier = Modifier.align(Alignment.CenterHorizontally)
-                ) { Text("Continue without an account", color = Muted) }
+                ) { Text("Continue without an account", color = InkMuted) }
             }
         }
     }
@@ -117,10 +114,10 @@ fun LoginScreen(
 
 @Composable
 fun SignUpScreen(viewModel: AuthViewModel, onSignInClick: () -> Unit = {}) {
-    var email by remember { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
-    var name by remember { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf("") }
 
     val authState by viewModel.authState.observeAsState()
     val isLoading = authState?.isLoading ?: false
@@ -130,7 +127,7 @@ fun SignUpScreen(viewModel: AuthViewModel, onSignInClick: () -> Unit = {}) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(White)
+            .background(Page)
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -149,8 +146,8 @@ fun SignUpScreen(viewModel: AuthViewModel, onSignInClick: () -> Unit = {}) {
             Field(name, { name = it }, "Full name", Icons.Default.Person, !isLoading, KeyboardType.Text)
             Field(
                 email, { email = it }, "Email", Icons.Default.Email, !isLoading, KeyboardType.Email,
-                trailing = if (Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                    { Icon(Icons.Default.Check, contentDescription = "Looks like an email address", tint = Forest) }
+                trailing = if (isEmail(email)) {
+                    { Icon(Icons.Default.Check, contentDescription = "Looks like an email address", tint = ForestDeep) }
                 } else null
             )
             PasswordField(password, { password = it }, "Password", !isLoading, ImeAction.Next)
@@ -164,7 +161,7 @@ fun SignUpScreen(viewModel: AuthViewModel, onSignInClick: () -> Unit = {}) {
                 enabled = email.isNotEmpty() && password.isNotEmpty() &&
                     confirmPassword.isNotEmpty() && password == confirmPassword && !isLoading,
                 loading = isLoading
-            ) { viewModel.signUpWithEmail(email, password) }
+            ) { viewModel.signUp(name, email, password) }
             SwitchRow("Already have an account?", "Sign in", !isLoading, onSignInClick)
         }
     }
@@ -186,7 +183,7 @@ private fun Title(title: String, subtitle: String) {
         LeafSprig(Modifier.align(Alignment.CenterEnd).size(width = 56.dp, height = 72.dp))
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(title, fontSize = 30.sp, fontWeight = FontWeight.Bold, color = ForestDeep)
-            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Muted)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = InkMuted)
         }
     }
 }
@@ -219,7 +216,7 @@ private fun Field(
         visualTransformation = visual,
         keyboardOptions = KeyboardOptions(
             capitalization = if (keyboard == KeyboardType.Text) KeyboardCapitalization.Words else KeyboardCapitalization.None,
-            autoCorrect = keyboard == KeyboardType.Text,
+            autoCorrectEnabled = keyboard == KeyboardType.Text,
             keyboardType = keyboard,
             imeAction = imeAction
         ),
@@ -242,7 +239,7 @@ private fun Field(
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .border(2.dp, if (isError) ErrorRed else if (focused) Forest else Color.Transparent, shape)
+            .border(2.dp, if (isError) ErrorRed else if (focused) ForestDeep else Color.Transparent, shape)
     )
 }
 
@@ -302,18 +299,9 @@ private fun PillButton(label: String, enabled: Boolean, loading: Boolean, onClic
 }
 
 @Composable
-private fun OrContinueWith() {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        HorizontalDivider(Modifier.weight(1f), color = Sage)
-        Text("Or continue with", Modifier.padding(horizontal = 12.dp), color = Muted, style = MaterialTheme.typography.bodySmall)
-        HorizontalDivider(Modifier.weight(1f), color = Sage)
-    }
-}
-
-@Composable
 private fun ColumnScope.SwitchRow(question: String, action: String, enabled: Boolean, onClick: () -> Unit) {
     Row(Modifier.align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-        Text(question, color = Muted, style = MaterialTheme.typography.bodyMedium)
+        Text(question, color = InkMuted, style = MaterialTheme.typography.bodyMedium)
         TextButton(onClick = onClick, enabled = enabled) {
             Text(action, color = ForestDeep, fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline)
         }

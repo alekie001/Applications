@@ -2,4 +2,6 @@
 <resources>
     <color name="window_background">#FFFFFF</color>
     <color name="brand_green_dark">#2A7A1A</color>
+    <color name="green_soft">#8FD17C</color>
+    <bool name="dark_bar_icons">true</bool>
 </resources>

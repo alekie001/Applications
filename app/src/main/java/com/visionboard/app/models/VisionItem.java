@@ -2,21 +2,14 @@ package com.visionboard.app.models;
 
 import androidx.room.Entity;
 import androidx.room.Ignore;
-import androidx.room.PrimaryKey;
-
-import java.io.Serializable;
 
 @Entity(tableName = "vision_items")
-public class VisionItem implements Serializable {
-    
-    @PrimaryKey(autoGenerate = true)
-    public int id;
-    
+public class VisionItem extends SyncedItem {
     public String title;
     public String description;
-    public String imagePath; // Store only URI string, let Glide handle loading
-    public long createdAt;
-    public long updatedAt;
+    public String imagePath; // file:// address of this phone's copy, or empty
+    public String category; // null or empty when there is none
+    public boolean achieved;
     
     public VisionItem() {
     }

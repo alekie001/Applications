@@ -14,11 +14,11 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import coil.compose.AsyncImage
 import com.visionboard.app.presentation.lock.LocalAppLocked
-import com.visionboard.app.presentation.ui.theme.Ink
-import com.visionboard.app.presentation.ui.theme.White
 import com.visionboard.app.presentation.viewmodel.VisionViewModel
 import com.visionboard.app.utils.PreferenceManager
 import java.io.File
+import com.visionboard.app.presentation.ui.theme.Ink
+import com.visionboard.app.presentation.ui.theme.Popup
 
 /** Asks for a title for a picture shared into the app, then posts it to the vision board. */
 @Composable
@@ -51,7 +51,7 @@ fun SharedDesignDialog(onAdded: () -> Unit, viewModel: VisionViewModel = hiltVie
     AlertDialog(
         // Only the buttons close it, so a stray tap doesn't throw the design away.
         onDismissRequest = {},
-        containerColor = White,
+        containerColor = Popup,
         title = { Text("Add to your Vision Board", color = Ink) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

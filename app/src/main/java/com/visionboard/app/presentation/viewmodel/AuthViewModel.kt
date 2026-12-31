@@ -1,352 +1,68 @@
 package com.visionboard.app.presentation.viewmodel
 
+import android.content.Context
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.visionboard.app.domain.account.authMessage
 import com.visionboard.app.domain.repository.UserRepository
 import com.visionboard.app.models.AuthState
-import com.visionboard.app.models.AuthLoadingState
-import com.visionboard.app.models.User
-import com.visionboard.app.presentation.util.TimeoutHelper
+import com.visionboard.app.workers.requestSync
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
+
+/** Firebase waits forever when offline, so everything it does gets a limit. */
+const val ACCOUNT_TIMEOUT_MS = 30_000L
 
 @HiltViewModel
 class AuthViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val userRepository: UserRepository
 ) : ViewModel() {
-    
-    private val _authState = MutableLiveData<AuthState>()
+
+    private val _authState = MutableLiveData(AuthState())
     val authState: LiveData<AuthState> = _authState
-    
-    private val _isSignedIn = MutableLiveData<Boolean>()
+
+    private val _isSignedIn = MutableLiveData(userRepository.isUserSignedIn())
     val isSignedIn: LiveData<Boolean> = _isSignedIn
-    
-    // Granular loading state for better UX feedback
-    private val _loadingState = MutableLiveData<AuthLoadingState>(AuthLoadingState.Idle)
-    val loadingState: LiveData<AuthLoadingState> = _loadingState
-    
-    init {
-        checkAuthStatus()
+
+    fun signUp(name: String, email: String, password: String) =
+        run { userRepository.signUp(name.trim(), email.trim(), password).map { null } }
+
+    fun signIn(email: String, password: String) =
+        run { userRepository.signIn(email.trim(), password).map { null } }
+
+    fun signOut() = run { userRepository.signOut().map { null } }
+
+    fun deleteAccount() = run { userRepository.deleteAccount().map { null } }
+
+    fun sendPasswordReset(email: String) = run {
+        userRepository.sendPasswordReset(email.trim())
+            .map { "If $it has an account, a reset email is on its way." }
     }
-    
-    /**
-     * Checks if user is authenticated with 5-second timeout.
-     * If timeout occurs, navigates to login to provide feedback.
-     */
-    private fun checkAuthStatus() {
-        _loadingState.value = AuthLoadingState.CheckingAuth
-        viewModelScope.launch {
-            val result = TimeoutHelper.withTimeout(
-                timeoutMs = TimeoutHelper.AUTH_CHECK_TIMEOUT_MS
-            ) {
-                userRepository.isUserSignedIn()
-            }
-            when {
-                result == true -> {
-                    _isSignedIn.value = true
-                    _authState.value = AuthState(isAuthenticated = true, isLoading = false)
-                    _loadingState.value = AuthLoadingState.Idle
-                }
-                result == false -> {
-                    _isSignedIn.value = false
-                    _authState.value = AuthState(isAuthenticated = false, isLoading = false)
-                    _loadingState.value = AuthLoadingState.Idle
-                }
-                else -> {
-                    // Timeout occurred
-                    _loadingState.value = AuthLoadingState.AuthTimeout
-                    _isSignedIn.value = false
-                    _authState.value = AuthState(isAuthenticated = false, isLoading = false, errorMessage = "Auth check timed out")
-                    // Let user know and proceed to login screen
-                }
-            }
-        }
+
+    /** Clears what the last action left on screen, when moving to another form. */
+    fun clearMessages() {
+        _authState.value = AuthState()
     }
-    
-    fun signUpWithEmail(email: String, password: String) {
-        _loadingState.value = AuthLoadingState.Authenticating
+
+    /** Runs one account action at a time and shows what it returns, or why it failed. */
+    private fun run(action: suspend () -> Result<String?>) {
+        if (_authState.value?.isLoading == true) return
         _authState.value = AuthState(isLoading = true)
         viewModelScope.launch {
-            try {
-                // Execute with 30-second timeout
-                val result = TimeoutHelper.withTimeout(
-                    timeoutMs = TimeoutHelper.AUTH_OPERATION_TIMEOUT_MS
-                ) {
-                    userRepository.signUpWithEmail(email, password)
-                }
-                
-                when {
-                    result != null -> {
-                        // Success
-                        result.fold(
-                            onSuccess = { user ->
-                                _loadingState.value = AuthLoadingState.LoadingUserData
-                                _authState.value = AuthState(
-                                    isAuthenticated = true,
-                                    user = user,
-                                    isLoading = false
-                                )
-                                _isSignedIn.value = true
-                                _loadingState.value = AuthLoadingState.Idle
-                            },
-                            onFailure = { error ->
-                                _authState.value = AuthState(
-                                    isAuthenticated = false,
-                                    isLoading = false,
-                                    errorMessage = error.message
-                                )
-                                _loadingState.value = AuthLoadingState.Idle
-                            }
-                        )
-                    }
-                    else -> {
-                        // Timeout
-                        _loadingState.value = AuthLoadingState.OperationTimeout
-                        _authState.value = AuthState(
-                            isAuthenticated = false,
-                            isLoading = false,
-                            errorMessage = "Sign up took too long. Please check your connection and try again."
-                        )
-                    }
-                }
-            } catch (e: Exception) {
-                _authState.value = AuthState(
-                    isAuthenticated = false,
-                    isLoading = false,
-                    errorMessage = e.message
-                )
-                _loadingState.value = AuthLoadingState.Idle
+            val result = withTimeoutOrNull(ACCOUNT_TIMEOUT_MS) { action() }
+            _authState.value = when {
+                result == null -> AuthState(errorMessage = "That took too long. Check your connection and try again.")
+                else -> result.fold({ AuthState(infoMessage = it) }, { AuthState(errorMessage = authMessage(it)) })
             }
-        }
-    }
-    
-    fun signInWithEmail(email: String, password: String) {
-        _loadingState.value = AuthLoadingState.Authenticating
-        _authState.value = AuthState(isLoading = true)
-        viewModelScope.launch {
-            try {
-                // Execute with 30-second timeout
-                val result = TimeoutHelper.withTimeout(
-                    timeoutMs = TimeoutHelper.AUTH_OPERATION_TIMEOUT_MS
-                ) {
-                    userRepository.signInWithEmail(email, password)
-                }
-                
-                when {
-                    result != null -> {
-                        result.fold(
-                            onSuccess = { user ->
-                                _loadingState.value = AuthLoadingState.LoadingUserData
-                                _authState.value = AuthState(
-                                    isAuthenticated = true,
-                                    user = user,
-                                    isLoading = false
-                                )
-                                _isSignedIn.value = true
-                                _loadingState.value = AuthLoadingState.Idle
-                            },
-                            onFailure = { error ->
-                                _authState.value = AuthState(
-                                    isAuthenticated = false,
-                                    isLoading = false,
-                                    errorMessage = error.message
-                                )
-                                _loadingState.value = AuthLoadingState.Idle
-                            }
-                        )
-                    }
-                    else -> {
-                        // Timeout
-                        _loadingState.value = AuthLoadingState.OperationTimeout
-                        _authState.value = AuthState(
-                            isAuthenticated = false,
-                            isLoading = false,
-                            errorMessage = "Sign in took too long. Please check your connection and try again."
-                        )
-                    }
-                }
-            } catch (e: Exception) {
-                _authState.value = AuthState(
-                    isAuthenticated = false,
-                    isLoading = false,
-                    errorMessage = e.message
-                )
-                _loadingState.value = AuthLoadingState.Idle
-            }
-        }
-    }
-    
-    fun signInWithGoogle(idToken: String) {
-        _loadingState.value = AuthLoadingState.Authenticating
-        _authState.value = AuthState(isLoading = true)
-        viewModelScope.launch {
-            try {
-                // Execute with 30-second timeout
-                val result = TimeoutHelper.withTimeout(
-                    timeoutMs = TimeoutHelper.AUTH_OPERATION_TIMEOUT_MS
-                ) {
-                    userRepository.signInWithGoogle(idToken)
-                }
-                
-                when {
-                    result != null -> {
-                        result.fold(
-                            onSuccess = { user ->
-                                _loadingState.value = AuthLoadingState.LoadingUserData
-                                _authState.value = AuthState(
-                                    isAuthenticated = true,
-                                    user = user,
-                                    isLoading = false
-                                )
-                                _isSignedIn.value = true
-                                _loadingState.value = AuthLoadingState.Idle
-                            },
-                            onFailure = { error ->
-                                _authState.value = AuthState(
-                                    isAuthenticated = false,
-                                    isLoading = false,
-                                    errorMessage = error.message
-                                )
-                                _loadingState.value = AuthLoadingState.Idle
-                            }
-                        )
-                    }
-                    else -> {
-                        // Timeout
-                        _loadingState.value = AuthLoadingState.OperationTimeout
-                        _authState.value = AuthState(
-                            isAuthenticated = false,
-                            isLoading = false,
-                            errorMessage = "Google sign in took too long. Please try again."
-                        )
-                    }
-                }
-            } catch (e: Exception) {
-                _authState.value = AuthState(
-                    isAuthenticated = false,
-                    isLoading = false,
-                    errorMessage = e.message
-                )
-                _loadingState.value = AuthLoadingState.Idle
-            }
-        }
-    }
-    
-    fun signOut() {
-        _loadingState.value = AuthLoadingState.Authenticating
-        _authState.value = AuthState(isLoading = true)
-        viewModelScope.launch {
-            try {
-                // Execute with 30-second timeout
-                val result = TimeoutHelper.withTimeout(
-                    timeoutMs = TimeoutHelper.AUTH_OPERATION_TIMEOUT_MS
-                ) {
-                    userRepository.signOut()
-                }
-                
-                when {
-                    result != null -> {
-                        result.fold(
-                            onSuccess = {
-                                _authState.value = AuthState(
-                                    isAuthenticated = false,
-                                    isLoading = false
-                                )
-                                _isSignedIn.value = false
-                                _loadingState.value = AuthLoadingState.Idle
-                            },
-                            onFailure = { error ->
-                                _authState.value = AuthState(
-                                    isAuthenticated = true,
-                                    isLoading = false,
-                                    errorMessage = error.message
-                                )
-                                _loadingState.value = AuthLoadingState.Idle
-                            }
-                        )
-                    }
-                    else -> {
-                        // Timeout
-                        _loadingState.value = AuthLoadingState.OperationTimeout
-                        _authState.value = AuthState(
-                            isAuthenticated = true,
-                            isLoading = false,
-                            errorMessage = "Sign out took too long. Please try again."
-                        )
-                    }
-                }
-            } catch (e: Exception) {
-                _authState.value = AuthState(
-                    isAuthenticated = true,
-                    isLoading = false,
-                    errorMessage = e.message
-                )
-                _loadingState.value = AuthLoadingState.Idle
-            }
-        }
-    }
-    
-    fun deleteAccount() {
-        _loadingState.value = AuthLoadingState.Authenticating
-        _authState.value = AuthState(isLoading = true)
-        viewModelScope.launch {
-            try {
-                // Execute with 30-second timeout
-                val result = TimeoutHelper.withTimeout(
-                    timeoutMs = TimeoutHelper.AUTH_OPERATION_TIMEOUT_MS
-                ) {
-                    userRepository.deleteAccount()
-                }
-                
-                when {
-                    result != null -> {
-                        result.fold(
-                            onSuccess = {
-                                _authState.value = AuthState(
-                                    isAuthenticated = false,
-                                    isLoading = false
-                                )
-                                _isSignedIn.value = false
-                                _loadingState.value = AuthLoadingState.Idle
-                            },
-                            onFailure = { error ->
-                                _authState.value = AuthState(
-                                    isAuthenticated = true,
-                                    isLoading = false,
-                                    errorMessage = error.message
-                                )
-                                _loadingState.value = AuthLoadingState.Idle
-                            }
-                        )
-                    }
-                    else -> {
-                        // Timeout
-                        _loadingState.value = AuthLoadingState.OperationTimeout
-                        _authState.value = AuthState(
-                            isAuthenticated = true,
-                            isLoading = false,
-                            errorMessage = "Account deletion took too long. Please try again."
-                        )
-                    }
-                }
-            } catch (e: Exception) {
-                _authState.value = AuthState(
-                    isAuthenticated = true,
-                    isLoading = false,
-                    errorMessage = e.message
-                )
-                _loadingState.value = AuthLoadingState.Idle
-            }
-        }
-    }
-    
-    fun clearError() {
-        val current = _authState.value
-        if (current != null) {
-            _authState.value = current.copy(errorMessage = null)
+            val signedIn = userRepository.isUserSignedIn()
+            if (signedIn && _isSignedIn.value != true) requestSync(context)
+            _isSignedIn.value = signedIn
         }
     }
 }
