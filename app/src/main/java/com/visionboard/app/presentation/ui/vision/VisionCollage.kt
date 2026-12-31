@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.visionboard.app.models.VisionItem
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlin.math.roundToInt
@@ -94,15 +93,7 @@ fun VisionCollage(
         val stepPx = with(density) { rowStep.toPx() }
         val heightPx = with(density) { height.toPx() }
 
-        // Settle on a row once the finger lets go, like a clock hand landing on a mark.
-        LaunchedEffect(scroll, stepPx) {
-            snapshotFlow { scroll.isScrollInProgress }.collectLatest { moving ->
-                if (!moving) {
-                    val target = snapTarget(scroll.value, stepPx, scroll.maxValue)
-                    if (target != scroll.value) scroll.animateScrollTo(target)
-                }
-            }
-        }
+        LaunchedEffect(scroll, stepPx) { scroll.settleOnRows(stepPx) }
         // One tick for every row that passes.
         LaunchedEffect(scroll, stepPx) {
             snapshotFlow { (scroll.value / stepPx).roundToInt() }
